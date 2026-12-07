@@ -1,5 +1,7 @@
 # bromo-otel-extensions
 
+English | [中文](README.zh-CN.md)
+
 Extensions for OpenTelemetry auto-instrumentation, in Java and Python, that add two things the upstream projects do
 not have:
 
@@ -44,7 +46,7 @@ pip install bromo-otel-python-extension   # once published; until then from pyth
 OTEL_PROPAGATORS=tracecontext,xrequestid opentelemetry-instrument python app.py
 ```
 
-Optional, Java: keep trace headers off partner hosts.
+Optional, Java and Python: keep trace headers off partner hosts.
 
 ```shell
 BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS=api.partner.example,*.bank.example
