@@ -1,7 +1,8 @@
 name: release
 
 # A tag per language: java/vX.Y.Z releases the Java extension, python/vX.Y.Z the Python one. Each builds and tests at
-# that version, then publishes a GitHub release with the files attached.
+# that version, then attaches the files to the GitHub release of that tag: the one written on GitHub, if the tag was
+# made there with a release, or a new one with generated notes.
 on:
   push:
     tags: ["java/v*", "python/v*"]
@@ -40,12 +41,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: java/target
         run: |
-          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag \
-            --title "Java extension ${VERSION}" --generate-notes \
-            bromo-otel-java-extension-${VERSION}.jar \
-            bromo-otel-java-extension-${VERSION}-sources.jar \
-            bromo-otel-java-extension-${VERSION}-javadoc.jar \
-            SHA256SUMS
+          files="bromo-otel-java-extension-${VERSION}.jar bromo-otel-java-extension-${VERSION}-sources.jar
+                 bromo-otel-java-extension-${VERSION}-javadoc.jar SHA256SUMS"
+          # A release written by hand on GitHub keeps its text: the files are added to it.
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --clobber ${files}
+          else
+            gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag \
+              --title "Java extension ${VERSION}" --generate-notes ${files}
+          fi
 
   python:
     if: startsWith(github.ref_name, 'python/v')
@@ -76,5 +80,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: python/dist
         run: |
-          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag \
-            --title "Python extension ${VERSION}" --generate-notes *
+          # A release written by hand on GitHub keeps its text: the files are added to it.
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --clobber *
+          else
+            gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag \
+              --title "Python extension ${VERSION}" --generate-notes *
+          fi
