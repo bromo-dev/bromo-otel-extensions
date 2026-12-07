@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: python
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
       # Each Python gets the newest OpenTelemetry release it can install.
       - run: uv run --python ${{ matrix.python }} pytest -q
@@ -35,7 +35,7 @@ jobs:
         working-directory: python
     steps:
       # The whole history with tags, for the version setuptools-scm derives (0.2.1.dev3+g1234abc after python/v0.2.0).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v6

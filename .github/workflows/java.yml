@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: java
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Java 8 as well: after the build, the extension runs on it with the agent attached.
       - uses: actions/setup-java@v4
         with:
