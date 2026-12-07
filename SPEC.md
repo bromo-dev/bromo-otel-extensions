@@ -10,7 +10,7 @@ Status of each part per language:
 |---|---|---|
 | [`xrequestid` propagator](#1-the-xrequestid-propagator) | yes | yes |
 | [Log record fields](#2-log-fields) | through the agent's MDC | yes (`bromo_logfields`) |
-| [Trace header filter by host](#3-trace-header-filter-by-host) | yes | not yet (see there) |
+| [Trace header filter by host](#3-trace-header-filter-by-host) | yes | yes (`bromo_hostfilter`) |
 
 ## 1. The `xrequestid` propagator
 
