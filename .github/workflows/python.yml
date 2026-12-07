@@ -42,7 +42,7 @@ jobs:
       # The package carries copies of the repository's LICENSE and NOTICE: they must not drift.
       - run: cmp LICENSE ../LICENSE && cmp NOTICE ../NOTICE
       - run: uv build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bromo-otel-python-extension
           path: python/dist/*

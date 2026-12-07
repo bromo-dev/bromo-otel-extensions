@@ -39,7 +39,7 @@ jobs:
         run: JAVA8_HOME="$JAVA_HOME_8_X64" src/smoke/java8-smoke.sh
       - name: Upload the extension jar
         if: matrix.java == '17'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bromo-otel-java-extension
           path: |
