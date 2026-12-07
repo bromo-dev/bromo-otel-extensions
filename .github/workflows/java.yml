@@ -1,0 +1,49 @@
+name: java
+
+on:
+  push:
+    branches: [main]
+    paths: ["java/**", "testdata/**", "LICENSE", "NOTICE", ".github/workflows/java.yml"]
+  pull_request:
+    paths: ["java/**", "testdata/**", "LICENSE", "NOTICE", ".github/workflows/java.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: JDK ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["17", "21", "25"]
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@v4
+      # Java 8 as well: after the build, the extension runs on it with the agent attached.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            ${{ matrix.java }}
+          cache: maven
+      # Unit tests, then the integration tests with the real OpenTelemetry agent attached.
+      - run: mvn -B -ntp verify
+      - name: Java 8 smoke test
+        if: matrix.java == '17'
+        run: JAVA8_HOME="$JAVA_HOME_8_X64" src/smoke/java8-smoke.sh
+      - name: Upload the extension jar
+        if: matrix.java == '17'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bromo-otel-java-extension
+          path: |
+            java/target/bromo-otel-java-extension-*.jar
+            !java/target/*-sources.jar
+            !java/target/*-javadoc.jar
+          if-no-files-found: error

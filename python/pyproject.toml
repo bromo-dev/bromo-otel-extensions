@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=64", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bromo-otel-python-extension"
+dynamic = ["version"]
+description = "OpenTelemetry Python extension: propagates x-request-id under its own header, keeps trace headers off partner hosts, and puts request_id, trace_id and span_id on log records"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "The bromo-dev Authors" }]
+requires-python = ">=3.8"
+dependencies = [
+    "opentelemetry-api>=1.15",
+    "opentelemetry-instrumentation>=0.36b0",
+]
+keywords = ["opentelemetry", "otel", "tracing", "propagator", "x-request-id"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Monitoring",
+]
+
+[project.urls]
+Homepage = "https://github.com/bromo-dev/bromo-otel-extensions"
+Source = "https://github.com/bromo-dev/bromo-otel-extensions/tree/main/python"
+Issues = "https://github.com/bromo-dev/bromo-otel-extensions/issues"
+
+[project.entry-points.opentelemetry_propagator]
+xrequestid = "bromo_otel.requestid:XRequestIdPropagator"
+
+[project.entry-points.opentelemetry_instrumentor]
+bromo_logfields = "bromo_otel.logfields:LogFieldsInstrumentor"
+bromo_hostfilter = "bromo_otel.hostfilter:HostFilterInstrumentor"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    # The end-to-end test runs a script under opentelemetry-instrument, with the requests instrumentation.
+    "opentelemetry-distro",
+    "opentelemetry-instrumentation-requests",
+    "requests",
+]
+
+# The version comes from the git tag python/vX.Y.Z; between tags it is a dev version of the next one
+# (0.2.1.dev3+g1234abc). A source distribution carries it in PKG-INFO, so building from one needs no git.
+[tool.setuptools_scm]
+root = ".."
+tag_regex = "^python/v(?P<version>[0-9]+(?:\\.[0-9]+)*(?:(?:a|b|rc)[0-9]+)?)$"
+git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "python/v*"]
+fallback_version = "0.0.0"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bromo_otel = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

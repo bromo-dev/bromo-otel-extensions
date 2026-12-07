@@ -1,0 +1,80 @@
+name: release
+
+# A tag per language: java/vX.Y.Z releases the Java extension, python/vX.Y.Z the Python one. Each builds and tests at
+# that version, then publishes a GitHub release with the files attached.
+on:
+  push:
+    tags: ["java/v*", "python/v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    if: startsWith(github.ref_name, 'java/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+          cache: maven
+      # The pom's version is ${revision}: the tag sets it for this build, nothing is committed.
+      - name: Version from the tag
+        run: echo "VERSION=${GITHUB_REF_NAME#java/v}" >> "$GITHUB_ENV"
+      - run: mvn -B -ntp verify -Prelease -Drevision="${VERSION}"
+      - run: JAVA8_HOME="$JAVA_HOME_8_X64" src/smoke/java8-smoke.sh
+      - name: Checksums
+        working-directory: java/target
+        run: sha256sum bromo-otel-java-extension-${VERSION}*.jar > SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: java/target
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag \
+            --title "Java extension ${VERSION}" --generate-notes \
+            bromo-otel-java-extension-${VERSION}.jar \
+            bromo-otel-java-extension-${VERSION}-sources.jar \
+            bromo-otel-java-extension-${VERSION}-javadoc.jar \
+            SHA256SUMS
+
+  python:
+    if: startsWith(github.ref_name, 'python/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      # The whole history with tags: setuptools-scm takes the version from the tag python/vX.Y.Z.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Version from the tag
+        run: echo "VERSION=${GITHUB_REF_NAME#python/v}" >> "$GITHUB_ENV"
+      - run: cmp LICENSE ../LICENSE && cmp NOTICE ../NOTICE
+      - run: uv run --python 3.13 pytest -q
+      - run: uv build
+      - name: Check the built version is the tag's
+        run: ls "dist/bromo_otel_python_extension-${VERSION}-py3-none-any.whl" "dist/bromo_otel_python_extension-${VERSION}.tar.gz"
+      - name: Checksums
+        working-directory: python/dist
+        run: sha256sum * > SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: python/dist
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag \
+            --title "Python extension ${VERSION}" --generate-notes *

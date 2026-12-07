@@ -1,0 +1,101 @@
+# bromo-otel-java-extension
+
+An extension for the [OpenTelemetry Java agent](https://github.com/open-telemetry/opentelemetry-java-instrumentation).
+The agent itself is not modified: the extension loads through the agent's official extension point
+(`-Dotel.javaagent.extensions`), the same way as its own `b3` or `jaeger` propagators. The behaviour is specified in
+[SPEC.md](../SPEC.md).
+
+| Package | Feature | Agent extension point |
+|---|---|---|
+| `dev.bromo.otel.requestid` | the `xrequestid` propagator | `ConfigurablePropagatorProvider` |
+| `dev.bromo.otel.hostfilter` | trace headers kept off configured hosts | `AutoConfigurationCustomizerProvider`, `InstrumenterCustomizerProvider` |
+
+The two are independent: the host filter wraps whatever propagators are configured.
+
+## Use it
+
+```shell
+java -javaagent:/otel/opentelemetry-javaagent.jar \
+     -Dotel.javaagent.extensions=/otel/bromo-otel-java-extension.jar \
+     -Dotel.propagators=tracecontext,xrequestid \
+     -Dotel.instrumentation.logback-mdc.add-baggage=true \
+     -jar app.jar
+```
+
+Every `-Dotel.x.y` option has an environment variable `OTEL_X_Y` with the same meaning; containers usually use the
+variables. Propagation works without any backend: set `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER` and
+`OTEL_LOGS_EXPORTER` to `none` until one exists.
+
+- List `xrequestid` after `tracecontext`. Do not add `baggage`: it would send every baggage entry, this one
+  included, in a `baggage` header.
+- Logs: the agent puts `trace_id` and `span_id` in the MDC, and with `add-baggage` the request id as
+  `baggage.request_id`. Map that to `request_id` in the log format, e.g. Logback `%X{baggage.request_id}`.
+- Use the OpenTelemetry agent, or a distribution of it that loads extensions. Some vendors' own agents do not load
+  extensions; vendors that accept OTLP take this agent's data directly.
+
+## Keep trace headers off partner calls
+
+| Environment variable (system property) | Effect |
+|---|---|
+| neither | every host gets trace headers |
+| `BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS` (`bromo.otel.propagation.excluded-hosts`) | deny list: these hosts get none, every other host does. For a service that calls a few partners |
+| `BROMO_OTEL_PROPAGATION_INTERNAL_HOSTS` (`bromo.otel.propagation.internal-hosts`) | allow list: only these hosts get them. For a service where a partner missing from a list must not leak; every internal host form must be listed, or that hop loses its trace |
+| both | only the internal hosts, minus the excluded ones: excluded wins |
+
+```shell
+BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS=api.partner.example,*.bank.example
+BROMO_OTEL_PROPAGATION_INTERNAL_HOSTS=*.svc.cluster.local,localhost
+```
+
+Pattern syntax and the exact rules: [SPEC.md §3](../SPEC.md#3-trace-header-filter-by-host). The agent logs the
+effective rule once at startup:
+
+```
+bromo-otel-java-extension: HTTP trace headers go to all hosts except [api.partner.example, *.bank.example]
+```
+
+Covers every HTTP client the agent instruments: RestTemplate and RestClient through their HTTP libraries, Feign,
+OkHttp, Apache HttpClient, the JDK clients, WebClient. Not gRPC or messaging.
+
+## In a container image
+
+Put the agent and the extension in the image, and the settings in its environment:
+
+```dockerfile
+COPY opentelemetry-javaagent.jar bromo-otel-java-extension.jar /otel/
+ENV JAVA_TOOL_OPTIONS="-javaagent:/otel/opentelemetry-javaagent.jar" \
+    OTEL_JAVAAGENT_EXTENSIONS=/otel/bromo-otel-java-extension.jar \
+    OTEL_PROPAGATORS=tracecontext,xrequestid \
+    OTEL_INSTRUMENTATION_LOGBACK_MDC_ADD_BAGGAGE=true
+```
+
+A deployment then overrides any of them with a variable of the same name, and turns the agent off with
+`OTEL_JAVAAGENT_ENABLED=false`.
+
+## Build
+
+```shell
+mvn verify
+```
+
+Needs JDK 17 or later to build; the jar runs on Java 8 and later. It has no dependencies of its own: the
+OpenTelemetry classes are the agent's.
+
+`mvn verify` runs the unit tests, which read the shared cases in [`../testdata`](../testdata), then the integration
+tests ([`AgentIT`](src/test/java/dev/bromo/otel/AgentIT.java)): a JVM with the real agent and the packaged jar
+attached, making HTTP calls to a local server.
+
+On Java 8 itself, after `mvn verify` ([`src/smoke`](src/smoke)):
+
+```shell
+JAVA8_HOME=/path/to/jdk8 src/smoke/java8-smoke.sh
+```
+
+The jar is `target/bromo-otel-java-extension-<version>.jar`. CI builds it on every change to `main` (the
+`bromo-otel-java-extension` artifact of the `java` workflow); a tag `java/vX.Y.Z` publishes it as a GitHub release.
+
+## Agent versions
+
+The host filter uses the agent's instrumenter customizer, an incubating API. Before using another agent version,
+set `opentelemetry-javaagent.version` in [`pom.xml`](pom.xml) to it and run `mvn verify`: the integration tests
+attach that agent.

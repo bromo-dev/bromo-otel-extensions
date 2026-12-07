@@ -1,0 +1,202 @@
+{
+  "description": "Host policies of the trace-header filter (bromo.otel.propagation.internal-hosts / excluded-hosts): the patterns as configured, as normalized, and whether a call to each host may carry trace headers (a null host: the call's host is unknown).",
+  "cases": [
+    {
+      "name": "neither list",
+      "internal": [],
+      "excluded": [],
+      "normalized": {
+        "internal": [],
+        "excluded": []
+      },
+      "hosts": [
+        [
+          "api.partner.example",
+          true
+        ],
+        [
+          null,
+          true
+        ]
+      ]
+    },
+    {
+      "name": "deny list",
+      "internal": [],
+      "excluded": [
+        "api.partner.example",
+        "*.bank.example",
+        "203.0.113.7"
+      ],
+      "normalized": {
+        "internal": [],
+        "excluded": [
+          "api.partner.example",
+          "*.bank.example",
+          "203.0.113.7"
+        ]
+      },
+      "hosts": [
+        [
+          "api.partner.example",
+          false
+        ],
+        [
+          "API.Partner.EXAMPLE.",
+          false
+        ],
+        [
+          "pay.bank.example",
+          false
+        ],
+        [
+          "a.b.bank.example",
+          false
+        ],
+        [
+          "203.0.113.7",
+          false
+        ],
+        [
+          "bank.example",
+          true
+        ],
+        [
+          "orders.svc.cluster.local",
+          true
+        ],
+        [
+          null,
+          true
+        ]
+      ]
+    },
+    {
+      "name": "allow list",
+      "internal": [
+        "*.svc.cluster.local",
+        "localhost"
+      ],
+      "excluded": [],
+      "normalized": {
+        "internal": [
+          "*.svc.cluster.local",
+          "localhost"
+        ],
+        "excluded": []
+      },
+      "hosts": [
+        [
+          "orders.default.svc.cluster.local",
+          true
+        ],
+        [
+          "localhost",
+          true
+        ],
+        [
+          "api.partner.example",
+          false
+        ],
+        [
+          "10.0.0.8",
+          false
+        ],
+        [
+          null,
+          false
+        ],
+        [
+          "",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "an asterisk excludes every host",
+      "internal": [],
+      "excluded": [
+        "*"
+      ],
+      "normalized": {
+        "internal": [],
+        "excluded": [
+          "*"
+        ]
+      },
+      "hosts": [
+        [
+          "orders.svc.cluster.local",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "both lists: excluded wins",
+      "internal": [
+        "*.svc.cluster.local"
+      ],
+      "excluded": [
+        "partner-proxy.ops.svc.cluster.local"
+      ],
+      "normalized": {
+        "internal": [
+          "*.svc.cluster.local"
+        ],
+        "excluded": [
+          "partner-proxy.ops.svc.cluster.local"
+        ]
+      },
+      "hosts": [
+        [
+          "orders.default.svc.cluster.local",
+          true
+        ],
+        [
+          "partner-proxy.ops.svc.cluster.local",
+          false
+        ],
+        [
+          "api.partner.example",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "patterns written as URLs or with ports",
+      "internal": [],
+      "excluded": [
+        " https://API.partner.example:8443/v1/pay ",
+        "bank.example:443",
+        "[2001:db8::1]:443",
+        ""
+      ],
+      "normalized": {
+        "internal": [],
+        "excluded": [
+          "api.partner.example",
+          "bank.example",
+          "2001:db8::1"
+        ]
+      },
+      "hosts": [
+        [
+          "api.partner.example",
+          false
+        ],
+        [
+          "2001:db8::1",
+          false
+        ],
+        [
+          "bank.example",
+          false
+        ],
+        [
+          "pay.bank.example",
+          true
+        ]
+      ]
+    }
+  ]
+}

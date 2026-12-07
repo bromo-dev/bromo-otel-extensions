@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>dev.bromo</groupId>
+    <artifactId>bromo-otel-java-extension</artifactId>
+    <version>${revision}</version>
+    <packaging>jar</packaging>
+
+    <name>bromo-otel-java-extension</name>
+    <description>An extension for the OpenTelemetry Java agent: propagates x-request-id under its own header on every
+        channel the agent instruments, and keeps trace headers off HTTP calls to configured hosts</description>
+    <url>https://github.com/bromo-dev/bromo-otel-extensions</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <url>https://github.com/bromo-dev/bromo-otel-extensions</url>
+        <connection>scm:git:https://github.com/bromo-dev/bromo-otel-extensions.git</connection>
+        <developerConnection>scm:git:git@github.com:bromo-dev/bromo-otel-extensions.git</developerConnection>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub</system>
+        <url>https://github.com/bromo-dev/bromo-otel-extensions/issues</url>
+    </issueManagement>
+
+    <developers>
+        <developer>
+            <organization>bromo-dev</organization>
+            <organizationUrl>https://github.com/bromo-dev</organizationUrl>
+        </developer>
+    </developers>
+
+    <properties>
+        <!-- The version comes from the git tag: a release builds with -Drevision=X.Y.Z, taken from the tag java/vX.Y.Z
+             (.github/workflows/release.yml). This value is only for local builds. -->
+        <revision>0.1.0-SNAPSHOT</revision>
+
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- The extension runs inside the service's JVM, which the agent supports from Java 8: built for 8. The tests
+             only run at build time, so they may use a newer release. -->
+        <maven.compiler.release>8</maven.compiler.release>
+        <maven.compiler.testRelease>17</maven.compiler.testRelease>
+
+        <!-- The OpenTelemetry Java agent release the extension is built and tested against (the integration tests
+             attach this agent). Change it, then run mvn verify, before supporting another agent version. -->
+        <opentelemetry-javaagent.version>2.33.0</opentelemetry-javaagent.version>
+
+        <junit.version>6.0.3</junit.version>
+        <assertj.version>3.27.7</assertj.version>
+        <jackson.version>2.22.4</jackson.version>
+
+        <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+        <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
+        <flatten-maven-plugin.version>1.7.3</flatten-maven-plugin.version>
+        <maven-jar-plugin.version>3.4.2</maven-jar-plugin.version>
+        <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
+        <maven-javadoc-plugin.version>3.11.2</maven-javadoc-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- The agent's own versions: the instrumentation BOM of that release, which imports the matching
+                 OpenTelemetry API and SDK. -->
+            <dependency>
+                <groupId>io.opentelemetry.instrumentation</groupId>
+                <artifactId>opentelemetry-instrumentation-bom-alpha</artifactId>
+                <version>${opentelemetry-javaagent.version}-alpha</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- Loaded by the agent (-Dotel.javaagent.extensions), not by the application: the OpenTelemetry classes are the
+         agent's own, so they are provided and never bundled. The jar has no dependencies. -->
+    <dependencies>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-extension-autoconfigure-spi</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <!-- The agent's instrumentation API, for the host filter: it marks HTTP client calls to hosts that must not
+             receive trace headers. -->
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-instrumentation-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-instrumentation-api-incubator</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-extension-autoconfigure</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Reads the cases shared with the other languages, in ../testdata. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>${assertj.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- The repository's LICENSE and NOTICE, in the jar's META-INF. -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                </includes>
+                <targetPath>META-INF</targetPath>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven-compiler-plugin.version}</version>
+                <configuration>
+                    <compilerArgs>
+                        <!-- Release 8 is deprecated in recent JDKs; it still builds and is what services need. -->
+                        <arg>-Xlint:-options</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>${maven-jar-plugin.version}</version>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <Implementation-Title>${project.artifactId}</Implementation-Title>
+                            <Implementation-Version>${project.version}</Implementation-Version>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <!-- Writes the pom that is installed, deployed and packaged in the jar with ${revision} resolved to the
+                 version, so the published pom names a real version. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>${flatten-maven-plugin.version}</version>
+                <configuration>
+                    <flattenMode>ossrh</flattenMode>
+                    <updatePomFile>true</updatePomFile>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>flatten-clean</id>
+                        <phase>clean</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- The agent the integration tests attach, copied to target/ before they run. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>${maven-dependency-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>copy-agent</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>io.opentelemetry.javaagent</groupId>
+                                    <artifactId>opentelemetry-javaagent</artifactId>
+                                    <version>${opentelemetry-javaagent.version}</version>
+                                    <destFileName>opentelemetry-javaagent.jar</destFileName>
+                                </artifactItem>
+                                <!-- The OpenTelemetry API for src/smoke/java8-smoke.sh: the program's own, which the agent
+                                     bridges, as in a service. -->
+                                <artifactItem>
+                                    <groupId>io.opentelemetry</groupId>
+                                    <artifactId>opentelemetry-api</artifactId>
+                                    <outputDirectory>${project.build.directory}/smoke-lib</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>io.opentelemetry</groupId>
+                                    <artifactId>opentelemetry-context</artifactId>
+                                    <outputDirectory>${project.build.directory}/smoke-lib</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>io.opentelemetry</groupId>
+                                    <artifactId>opentelemetry-common</artifactId>
+                                    <outputDirectory>${project.build.directory}/smoke-lib</outputDirectory>
+                                </artifactItem>
+                            </artifactItems>
+                            <outputDirectory>${project.build.directory}/agent</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*IT.java</exclude>
+                    </excludes>
+                    <systemPropertyVariables>
+                        <testdata.dir>${project.basedir}/../testdata</testdata.dir>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <!-- Integration tests: a JVM with the real agent and the packaged extension attached, as a service runs.
+                 Its OpenTelemetry API calls go to the agent; the exporters are off, only propagation is tested. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
+                <configuration>
+                    <!-- The packaged jar, not target/classes: the extension must not be on the test's class path, or
+                         the test would see its own copy instead of the one the agent loaded. -->
+                    <classesDirectory>${project.build.directory}/test-classes</classesDirectory>
+                    <classpathDependencyExcludes>
+                        <exclude>io.opentelemetry:opentelemetry-sdk-extension-autoconfigure</exclude>
+                        <exclude>io.opentelemetry:opentelemetry-sdk-extension-autoconfigure-spi</exclude>
+                        <exclude>io.opentelemetry.instrumentation:opentelemetry-instrumentation-api</exclude>
+                        <exclude>io.opentelemetry.instrumentation:opentelemetry-instrumentation-api-incubator</exclude>
+                    </classpathDependencyExcludes>
+                    <argLine>
+                        -javaagent:${project.build.directory}/agent/opentelemetry-javaagent.jar
+                        -Dotel.javaagent.extensions=${project.build.directory}/${project.build.finalName}.jar
+                        -Dotel.propagators=tracecontext,xrequestid
+                        -Dotel.traces.exporter=none
+                        -Dotel.metrics.exporter=none
+                        -Dotel.logs.exporter=none
+                        -Dbromo.otel.propagation.excluded-hosts=127.0.0.1
+                    </argLine>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- mvn -Prelease verify: the sources and javadoc jars Maven Central requires. Signing and upload are set up
+             when the first release is published. -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>${maven-source-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>${maven-javadoc-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

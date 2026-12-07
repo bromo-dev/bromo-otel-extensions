@@ -1,0 +1,49 @@
+name: python
+
+on:
+  push:
+    branches: [main]
+    paths: ["python/**", "testdata/**", "LICENSE", "NOTICE", ".github/workflows/python.yml"]
+  pull_request:
+    paths: ["python/**", "testdata/**", "LICENSE", "NOTICE", ".github/workflows/python.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # Each Python gets the newest OpenTelemetry release it can install.
+      - run: uv run --python ${{ matrix.python }} pytest -q
+
+  package:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      # The whole history with tags, for the version setuptools-scm derives (0.2.1.dev3+g1234abc after python/v0.2.0).
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      # The package carries copies of the repository's LICENSE and NOTICE: they must not drift.
+      - run: cmp LICENSE ../LICENSE && cmp NOTICE ../NOTICE
+      - run: uv build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bromo-otel-python-extension
+          path: python/dist/*
+          if-no-files-found: error

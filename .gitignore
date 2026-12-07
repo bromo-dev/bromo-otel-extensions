@@ -1,0 +1,17 @@
+# Build output
+target/
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+uv.lock
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+.flattened-pom.xml

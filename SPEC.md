@@ -1,0 +1,103 @@
+# Behaviour specification
+
+What every implementation in this repository does, so that a request keeps the same request id and the same trace
+across services written in different languages. The shared cases in [`testdata/`](testdata) are part of this
+specification: each implementation's tests read them.
+
+Status of each part per language:
+
+| Part | Java | Python |
+|---|---|---|
+| [`xrequestid` propagator](#1-the-xrequestid-propagator) | yes | yes |
+| [Log record fields](#2-log-fields) | through the agent's MDC | yes (`bromo_logfields`) |
+| [Trace header filter by host](#3-trace-header-filter-by-host) | yes | not yet (see there) |
+
+## 1. The `xrequestid` propagator
+
+A text map propagator, selected by name: `OTEL_PROPAGATORS=tracecontext,xrequestid`.
+
+| | |
+|---|---|
+| Header | `x-request-id`, lower case, on every channel the instrumentation propagates context on (HTTP, gRPC metadata, message headers) |
+| In process | the baggage entry `request_id` |
+| Order | after `tracecontext`, so that extraction can fall back to the trace id just extracted |
+
+### Extract
+
+1. Read `x-request-id`. Several values (repeated headers) count as one value joined with commas.
+2. Split the value on commas and take the **last non-blank part**, trimmed of white space.
+3. Keep it when it matches `[A-Za-z0-9._-]{1,128}`. Such a value is safe in a header, a log line and a message
+   property.
+4. Otherwise, or without the header: the trace id of the span context already extracted (32 lower-case hex
+   characters), so that whatever did arrive still correlates.
+5. Otherwise: a new random id in the same format, never all zeros.
+6. Store it as the baggage entry `request_id`; other baggage entries are kept.
+
+Cases: [`testdata/request-id.json`](testdata/request-id.json) (steps 1 to 3).
+
+### Inject
+
+Write the baggage entry `request_id` as `x-request-id` when there is one; write nothing otherwise.
+
+### Failures
+
+The propagator never throws or raises: a composite propagator calls the configured propagators in turn, and a
+failure here must not cost the others, `traceparent` included. On a failure, extract returns the context it was given
+and inject writes nothing.
+
+### The `baggage` propagator
+
+Do not select it as well: it would send every baggage entry, `request_id` included, in a `baggage` header.
+
+## 2. Log fields
+
+Each log record carries:
+
+| Field | Value | Outside a request |
+|---|---|---|
+| `request_id` | the baggage entry `request_id` | empty |
+| `trace_id` | the current span's trace id, 32 lower-case hex characters | empty |
+| `span_id` | the current span's span id, 16 lower-case hex characters | empty |
+
+- **Java**: the OpenTelemetry agent writes `trace_id` and `span_id` to the logging MDC, and with
+  `OTEL_INSTRUMENTATION_LOGBACK_MDC_ADD_BAGGAGE=true` the request id as `baggage.request_id`. The log format maps
+  that to `request_id`.
+- **Python**: the instrumentor `bromo_logfields` sets the three as attributes of every `logging.LogRecord`, empty
+  strings outside a request, so a format string such as `%(request_id)s` never fails.
+
+## 3. Trace header filter by host
+
+Some outbound HTTP calls must not carry trace headers: calls to partners outside the system, which may sign every
+header or reject unknown ones, and must not learn internal ids. The filter decides per call, from the target host,
+whether the call carries `traceparent`, `tracestate` and `x-request-id`.
+
+| Setting (environment variable / Java system property) | Effect |
+|---|---|
+| neither | every host gets trace headers |
+| `BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS` / `bromo.otel.propagation.excluded-hosts` | deny list: these hosts get none, every other host does |
+| `BROMO_OTEL_PROPAGATION_INTERNAL_HOSTS` / `bromo.otel.propagation.internal-hosts` | allow list: only these hosts get them |
+| both | only the internal hosts, minus the excluded ones: excluded wins |
+
+- Comma-separated patterns. A pattern is a host name or IP address, `*.` plus a domain suffix (`*.bank.example`
+  matches `pay.bank.example` and `a.b.bank.example`, not `bank.example`), or `*` for every host.
+- Matching ignores case and a trailing dot. A pattern written as a URL or with a port is reduced to its host;
+  IPv6 brackets are removed.
+- A call whose host is unknown gets trace headers only without an allow list.
+- Decided per call: a call made within a filtered one (from its callback, say) is decided on its own host.
+- The call's client span is still recorded; only the headers are left out. Extraction is unchanged.
+- HTTP clients only; gRPC and messaging are not filtered.
+
+Cases: [`testdata/host-policy.json`](testdata/host-policy.json).
+
+- **Java**: Java system properties or environment variables, as above. Covers every HTTP client the agent
+  instruments.
+- **Python**: the environment variables. The instrumentor `bromo_hostfilter` wraps the configured propagators and
+  reads the target host from the client span the HTTP client instrumentations (requests, urllib, urllib3, httpx,
+  aiohttp-client) start before they inject. That span must be recording, as it is with the default sampler; a call
+  under a span that is not recording counts as one to an unknown host.
+
+## Naming
+
+Settings of this project use the prefix `BROMO_OTEL_` (system properties `bromo.otel.`), not `OTEL_`: that prefix
+belongs to the OpenTelemetry specification. The propagator name `xrequestid` follows the style of the built-in names
+(`tracecontext`, `b3multi`, `xray`).

@@ -1,0 +1,66 @@
+# bromo-otel-python-extension
+
+Additions to [OpenTelemetry Python](https://github.com/open-telemetry/opentelemetry-python) auto-instrumentation,
+registered through entry points: installing the package is enough, no code changes. The behaviour is specified in
+[SPEC.md](https://github.com/bromo-dev/bromo-otel-extensions/blob/main/SPEC.md).
+
+| Entry point | Group | What it does |
+|---|---|---|
+| `xrequestid` | `opentelemetry_propagator` | propagates `x-request-id` under its own header, held in process as the baggage entry `request_id` |
+| `bromo_hostfilter` | `opentelemetry_instrumentor` | keeps trace headers off outbound HTTP calls to listed hosts |
+| `bromo_logfields` | `opentelemetry_instrumentor` | puts `request_id`, `trace_id` and `span_id` on every log record |
+
+## Use it
+
+```shell
+pip install opentelemetry-distro opentelemetry-exporter-otlp-proto-http
+opentelemetry-bootstrap -a install
+pip install bromo-otel-python-extension
+
+OTEL_PROPAGATORS=tracecontext,xrequestid \
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+opentelemetry-instrument python app.py
+```
+
+- List `xrequestid` after `tracecontext`. Do not add `baggage`: it would send every baggage entry, this one
+  included, in a `baggage` header.
+- Propagation works without any backend: set `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER` and
+  `OTEL_LOGS_EXPORTER` to `none` until one exists.
+- Log fields: use them in a format, `%(request_id)s %(trace_id)s %(span_id)s`; a JSON formatter finds them as record
+  attributes. Outside a request they are empty strings, so a format never fails. Off:
+  `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=bromo_logfields`.
+- Partner calls: list the hosts that must get no trace headers. Their client spans are still recorded.
+
+  ```shell
+  BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS=api.partner.example,*.bank.example   # deny list
+  BROMO_OTEL_PROPAGATION_INTERNAL_HOSTS=*.svc.cluster.local                   # or an allow list
+  ```
+
+  Patterns and precedence: [SPEC.md §3](https://github.com/bromo-dev/bromo-otel-extensions/blob/main/SPEC.md#3-trace-header-filter-by-host).
+  It works with the HTTP client instrumentations (requests, urllib, urllib3, httpx, aiohttp-client) and needs their
+  client span to be recording, as it is with the default sampler. Without either list it changes nothing. Off:
+  `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=bromo_hostfilter`.
+
+The module can also be used directly:
+
+```python
+from bromo_otel.requestid import current_request_id
+
+current_request_id()  # the request id of the current context, or None outside a request
+```
+
+## Supported versions
+
+Python 3.8 and later, with the OpenTelemetry releases each Python can install (tested with 3.8, 3.9 and 3.13 in CI,
+among others).
+
+## Develop
+
+```shell
+uv run pytest                  # or: pip install -e . pytest && pytest
+uv run --python 3.8 pytest     # another Python
+```
+
+`tests/test_end_to_end.py` runs a script under `opentelemetry-instrument` with the requests instrumentation, as a
+service runs. The tests read the cases shared with the Java implementation in
+[`../testdata`](https://github.com/bromo-dev/bromo-otel-extensions/tree/main/testdata).

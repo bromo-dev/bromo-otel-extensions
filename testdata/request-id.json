@@ -1,0 +1,61 @@
+{
+  "description": "x-request-id values as received, and the request id each implementation must keep (null: invalid, so the fallback applies). A value is split on commas, as a proxy joins repeated headers; the last non-blank part is kept when it matches [A-Za-z0-9._-]{1,128}.",
+  "cases": [
+    {
+      "header": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "expected": "4bf92f3577b34da6a3ce929d0e0e4736"
+    },
+    {
+      "header": "req-1.A_b",
+      "expected": "req-1.A_b"
+    },
+    {
+      "header": "  padded  ",
+      "expected": "padded"
+    },
+    {
+      "header": "first, 4bf92f3577b34da6a3ce929d0e0e4736",
+      "expected": "4bf92f3577b34da6a3ce929d0e0e4736"
+    },
+    {
+      "header": "4bf92f3577b34da6a3ce929d0e0e4736, bad id",
+      "expected": null
+    },
+    {
+      "header": "a,b,",
+      "expected": "b"
+    },
+    {
+      "header": "a,b, ",
+      "expected": "b"
+    },
+    {
+      "header": "bad id\r\n",
+      "expected": null
+    },
+    {
+      "header": "id;drop",
+      "expected": null
+    },
+    {
+      "header": "ünïcode",
+      "expected": null
+    },
+    {
+      "header": "",
+      "expected": null
+    },
+    {
+      "header": " , ",
+      "expected": null
+    },
+    {
+      "header": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "header": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": null
+    }
+  ]
+}
