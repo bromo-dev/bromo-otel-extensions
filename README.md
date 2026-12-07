@@ -15,7 +15,7 @@ points: the Java agent's extension jar, Python's entry points.
 
 | Language | Directory | Package | Works with |
 |---|---|---|---|
-| Java | [`java/`](java) | `dev.bromo:bromo-otel-java-extension` | OpenTelemetry Java agent 2.x (built and tested with 2.33.0), Java 8+ |
+| Java | [`java/`](java) | `dev.bromo:bromo-otel-java-extension` | OpenTelemetry Java agent 2.x (built and tested with 2.34.0), Java 8+ |
 | Python | [`python/`](python) | `bromo-otel-python-extension` | OpenTelemetry Python auto-instrumentation, Python 3.8+ |
 
 **Status: 0.1, not yet published** to Maven Central or PyPI. The jar and the wheel are attached to each

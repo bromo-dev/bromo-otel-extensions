@@ -53,7 +53,7 @@
 
         <!-- The OpenTelemetry Java agent release the extension is built and tested against (the integration tests
              attach this agent). Change it, then run mvn verify, before supporting another agent version. -->
-        <opentelemetry-javaagent.version>2.33.0</opentelemetry-javaagent.version>
+        <opentelemetry-javaagent.version>2.34.0</opentelemetry-javaagent.version>
 
         <junit.version>6.0.3</junit.version>
         <assertj.version>3.27.7</assertj.version>
@@ -70,12 +70,12 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- The agent's own versions: the instrumentation BOM of that release, which imports the matching
-                 OpenTelemetry API and SDK. -->
+            <!-- The agent's own versions: the stable instrumentation BOM of that release, which imports the matching
+                 OpenTelemetry API and SDK. Stable artifacts only; the one alpha artifact is versioned below. -->
             <dependency>
                 <groupId>io.opentelemetry.instrumentation</groupId>
-                <artifactId>opentelemetry-instrumentation-bom-alpha</artifactId>
-                <version>${opentelemetry-javaagent.version}-alpha</version>
+                <artifactId>opentelemetry-instrumentation-bom</artifactId>
+                <version>${opentelemetry-javaagent.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -102,9 +102,13 @@
             <artifactId>opentelemetry-instrumentation-api</artifactId>
             <scope>provided</scope>
         </dependency>
+        <!-- The only alpha artifact, published only with the -alpha suffix: InstrumenterCustomizerProvider, which the
+             host filter needs to see each HTTP call's target. Provided by the agent at run time, so its version must be
+             the agent's: the integration tests check it with that agent. -->
         <dependency>
             <groupId>io.opentelemetry.instrumentation</groupId>
             <artifactId>opentelemetry-instrumentation-api-incubator</artifactId>
+            <version>${opentelemetry-javaagent.version}-alpha</version>
             <scope>provided</scope>
         </dependency>
 
