@@ -1,14 +1,31 @@
 version: 2
 updates:
+  # One pull request per ecosystem and month, not one per dependency.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
   - package-ecosystem: maven
     directory: /java
     schedule:
       interval: monthly
+    groups:
+      maven:
+        patterns: ["*"]
+    ignore:
+      # The OpenTelemetry agent and its instrumentation BOM share the property opentelemetry-javaagent.version, which
+      # Dependabot cannot update for both. Raised by hand, after mvn verify with the new agent (java/README.md).
+      - dependency-name: "io.opentelemetry.javaagent:*"
+      - dependency-name: "io.opentelemetry.instrumentation:*"
+
   - package-ecosystem: pip
     directory: /python
     schedule:
       interval: monthly
+    groups:
+      pip:
+        patterns: ["*"]
