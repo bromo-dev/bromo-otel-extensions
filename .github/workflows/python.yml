@@ -23,8 +23,8 @@ jobs:
       run:
         working-directory: python
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       # Each Python gets the newest OpenTelemetry release it can install.
       - run: uv run --python ${{ matrix.python }} pytest -q
 
@@ -35,14 +35,14 @@ jobs:
         working-directory: python
     steps:
       # The whole history with tags, for the version setuptools-scm derives (0.2.1.dev3+g1234abc after python/v0.2.0).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       # The package carries copies of the repository's LICENSE and NOTICE: they must not drift.
       - run: cmp LICENSE ../LICENSE && cmp NOTICE ../NOTICE
       - run: uv build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bromo-otel-python-extension
           path: python/dist/*
