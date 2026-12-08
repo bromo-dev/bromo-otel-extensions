@@ -1,0 +1,40 @@
+python/tests/test_end_to_end.py
+  s_143e8747e8b680::t_7dd3caf5c22a67 13-17
+python/tests/test_autostart.py
+  s_143e8747e8b680::t_8b58a44421fccd 8,15-23
+  s_143e8747e8b680::t_7dd3caf5c22a67 10-14
+python/src/bromo_otel/runtime_requirements/requirements-3.7.txt
+  s_143e8747e8b680::t_2f55bf540a2ed6 1-2,6,32,61-65
+  s_143e8747e8b680::t_7dd3caf5c22a67 3-5,17,27
+  s_143e8747e8b680::t_05a9dffda1f7b6 33,42-43,60
+  s_143e8747e8b680::t_85ad257f7bf90e 7-16,18-26,28-31,34-41,44-59
+python/README.md
+  s_143e8747e8b680::t_2f55bf540a2ed6 100-101
+  s_143e8747e8b680::t_8b58a44421fccd 57,102-103
+python/src/bromo_otel/__init__.py
+  s_143e8747e8b680::t_7dd3caf5c22a67 23-27
+python/src/bromo_otel/autostart.py
+  s_143e8747e8b680::t_8b58a44421fccd 9,43-49
+python/tests/test_entry_points.py
+  s_143e8747e8b680::t_7dd3caf5c22a67 11,13-17
+python/pyproject.toml
+  s_143e8747e8b680::t_7dd3caf5c22a67 14
+  s_143e8747e8b680::t_0a37efd824df6b 42-45
+  s_143e8747e8b680::t_8b58a44421fccd 12,15-18,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ee7360d25c88655c9e97ab0683165fcece098a88",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
