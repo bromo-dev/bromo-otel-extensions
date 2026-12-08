@@ -51,6 +51,9 @@ current_request_id()  # the request id of the current context, or None outside a
 
 ## Automatic startup
 
+When either Bromo instrumentor starts, it prints `bromo-otel-python-extension - version: <version>`
+to standard error once per interpreter.
+
 After installing this extension's wheel, use its runtime profile to prepare a Python 3.8 or 3.9
 interpreter for automatic instrumentation:
 

@@ -13,10 +13,14 @@ classpath=$(ls target/smoke-lib/*.jar | tr '\n' ':')
 mkdir -p target/smoke-classes
 javac --release 8 -Xlint:-options -cp "${classpath}" -d target/smoke-classes src/smoke/java/Java8Smoke.java
 
+log=target/smoke-classes/startup.log
 "${JAVA8_HOME}/bin/java" \
   -javaagent:target/agent/opentelemetry-javaagent.jar \
   -Dotel.javaagent.extensions="${extension}" \
   -Dotel.propagators=tracecontext,xrequestid \
   -Dotel.traces.exporter=none -Dotel.metrics.exporter=none -Dotel.logs.exporter=none \
   -Dbromo.otel.propagation.excluded-hosts=127.0.0.1 \
-  -cp "${classpath}target/smoke-classes" Java8Smoke
+  -cp "${classpath}target/smoke-classes" Java8Smoke > "$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+version=${extension#target/bromo-otel-java-extension-}
+grep -Fq "bromo-otel-java-extension - version: ${version%.jar}" "$log"

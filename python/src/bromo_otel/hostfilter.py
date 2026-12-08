@@ -40,6 +40,8 @@ from opentelemetry.propagators.textmap import (
 )
 from opentelemetry.trace import SpanKind
 
+from bromo_otel import _report_version
+
 EXCLUDED_HOSTS = "BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS"
 INTERNAL_HOSTS = "BROMO_OTEL_PROPAGATION_INTERNAL_HOSTS"
 
@@ -205,6 +207,7 @@ class HostFilterInstrumentor(BaseInstrumentor):
         return []
 
     def _instrument(self, **kwargs: typing.Any) -> None:
+        _report_version()
         policy = kwargs.get("policy") or HostPolicy.from_env()
         if policy.allows_all():
             return

@@ -19,6 +19,7 @@ import typing
 from opentelemetry import trace
 from opentelemetry.instrumentation.instrumentor import BaseInstrumentor
 
+from bromo_otel import _report_version
 from bromo_otel.requestid import current_request_id
 
 FIELDS = ("request_id", "trace_id", "span_id")
@@ -31,6 +32,7 @@ class LogFieldsInstrumentor(BaseInstrumentor):
         return []
 
     def _instrument(self, **kwargs: typing.Any) -> None:
+        _report_version()
         previous = logging.getLogRecordFactory()
         LogFieldsInstrumentor._previous_factory = previous
 

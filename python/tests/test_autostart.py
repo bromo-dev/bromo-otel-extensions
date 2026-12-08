@@ -4,6 +4,7 @@
 import os
 import subprocess
 import sys
+from importlib.metadata import version
 
 
 def test_start_initializes_default_propagators_and_prefix():
@@ -23,4 +24,6 @@ def test_start_initializes_default_propagators_and_prefix():
     )
 
     assert result.returncode == 0, result.stderr
+    package = "bromo-otel-python-extension"
+    assert result.stderr.splitlines().count(f"{package} - version: {version(package)}") == 1
     assert result.stdout.strip() == "service.name=example-orders"

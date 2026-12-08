@@ -47,9 +47,10 @@ BROMO_OTEL_PROPAGATION_INTERNAL_HOSTS=*.svc.cluster.local,localhost
 ```
 
 Pattern syntax and the exact rules: [SPEC.md §3](../SPEC.md#3-trace-header-filter-by-host). The agent logs the
-effective rule once at startup:
+extension version and effective rule once at startup:
 
 ```
+bromo-otel-java-extension - version: <version>
 bromo-otel-java-extension: HTTP trace headers go to all hosts except [api.partner.example, *.bank.example]
 ```
 

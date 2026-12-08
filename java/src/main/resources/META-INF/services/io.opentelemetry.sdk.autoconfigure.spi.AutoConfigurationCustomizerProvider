@@ -1,2 +1,3 @@
+dev.bromo.otel.VersionLogger
 dev.bromo.otel.hostfilter.HostFilteringCustomizerProvider
 dev.bromo.otel.servicename.ServiceNamePrefixCustomizerProvider

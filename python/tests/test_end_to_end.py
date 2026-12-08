@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import sysconfig
+from importlib.metadata import version
 
 SCRIPT = r"""
 import http.server, json, logging, threading
@@ -68,6 +69,8 @@ def test_under_opentelemetry_instrument():
     )
 
     assert result.returncode == 0, result.stderr
+    package = "bromo-otel-python-extension"
+    assert result.stderr.splitlines().count(f"{package} - version: {version(package)}") == 1
     out = json.loads(result.stdout.strip().splitlines()[-1])
     internal, partner = out["received"]["/internal"], out["received"]["/partner"]
 
