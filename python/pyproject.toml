@@ -63,7 +63,7 @@ fallback_version = "0.0.0"
 where = ["src"]
 
 [tool.setuptools.package-data]
-bromo_otel = ["py.typed"]
+bromo_otel = ["py.typed", "runtime_requirements/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

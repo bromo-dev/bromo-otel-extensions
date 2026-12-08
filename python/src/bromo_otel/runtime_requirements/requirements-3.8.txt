@@ -1,0 +1,45 @@
+# OpenTelemetry for Python 3.8: the last release that supports it (opentelemetry-python 1.33.1, contrib 0.54b1,
+# May 2025). Later releases require Python 3.9, then 3.10. Frozen: Python 3.8 itself is past end of life.
+#
+# The distro and the OTLP/HTTP exporter, the
+# instrumentations opentelemetry-bootstrap always installs, and the ones for libraries our services commonly use.
+# An instrumentation whose library is not installed is skipped at startup. For any other library, a service runs
+# opentelemetry-bootstrap -a install after its own pip install.
+opentelemetry-api==1.33.1
+opentelemetry-sdk==1.33.1
+opentelemetry-exporter-otlp-proto-http==1.33.1
+opentelemetry-exporter-otlp-proto-common==1.33.1
+opentelemetry-distro==0.54b1
+opentelemetry-instrumentation==0.54b1
+# Always installed by opentelemetry-bootstrap
+opentelemetry-instrumentation-asyncio==0.54b1
+opentelemetry-instrumentation-dbapi==0.54b1
+opentelemetry-instrumentation-logging==0.54b1
+opentelemetry-instrumentation-sqlite3==0.54b1
+opentelemetry-instrumentation-threading==0.54b1
+opentelemetry-instrumentation-urllib==0.54b1
+opentelemetry-instrumentation-wsgi==0.54b1
+# Web frameworks
+opentelemetry-instrumentation-asgi==0.54b1
+opentelemetry-instrumentation-fastapi==0.54b1
+opentelemetry-instrumentation-starlette==0.54b1
+opentelemetry-instrumentation-flask==0.54b1
+opentelemetry-instrumentation-django==0.54b1
+# HTTP and RPC clients
+opentelemetry-instrumentation-requests==0.54b1
+opentelemetry-instrumentation-urllib3==0.54b1
+opentelemetry-instrumentation-httpx==0.54b1
+opentelemetry-instrumentation-aiohttp-client==0.54b1
+opentelemetry-instrumentation-grpc==0.54b1
+# Databases and caches
+opentelemetry-instrumentation-sqlalchemy==0.54b1
+opentelemetry-instrumentation-pymysql==0.54b1
+opentelemetry-instrumentation-redis==0.54b1
+opentelemetry-instrumentation-pymongo==0.54b1
+opentelemetry-instrumentation-elasticsearch==0.54b1
+# Messaging and tasks
+opentelemetry-instrumentation-celery==0.54b1
+opentelemetry-instrumentation-kafka-python==0.54b1
+opentelemetry-instrumentation-confluent-kafka==0.54b1
+opentelemetry-instrumentation-aiokafka==0.54b1
+opentelemetry-instrumentation-pika==0.54b1

@@ -1,1 +1,2 @@
 dev.bromo.otel.hostfilter.HostFilteringCustomizerProvider
+dev.bromo.otel.servicename.ServiceNamePrefixCustomizerProvider

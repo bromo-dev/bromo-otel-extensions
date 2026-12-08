@@ -49,6 +49,49 @@ from bromo_otel.requestid import current_request_id
 current_request_id()  # the request id of the current context, or None outside a request
 ```
 
+## Automatic startup
+
+After installing this extension's wheel, use its runtime profile to prepare a Python 3.8 or 3.9
+interpreter for automatic instrumentation:
+
+```shell
+python -m pip install -r "$(python -m bromo_otel.autostart requirements)"
+python -m bromo_otel.autostart install
+```
+
+The setup command installs a `sitecustomize.py` hook and requires that the interpreter has no
+existing `sitecustomize.py` in its site-packages. The hook starts OpenTelemetry on each startup.
+It defaults to `tracecontext,xrequestid` propagation and disabled exporters. Deployments can
+override those settings using environment variables and set `OTEL_SDK_DISABLED=true` to opt out.
+
+Define the prefix and collector settings in the common ConfigMap for the namespace:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-env
+data:
+  OTEL_SERVICE_NAME_PREFIX: example
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_EXPORTER_OTLP_ENDPOINT: https://collector.example.com
+```
+
+In the service's container spec, reference that ConfigMap and set the service name:
+
+```yaml
+envFrom:
+  - configMapRef:
+      name: platform-env
+env:
+  - name: OTEL_SERVICE_NAME
+    value: orders
+```
+
+The service exports as `example-orders`. Name precedence is `OTEL_SERVICE_NAME`, then
+`SERVICE_NAME`, then `service.name` in `OTEL_RESOURCE_ATTRIBUTES`. An empty prefix leaves the
+name as supplied. An already-prefixed name is preserved. Load collector credentials from a Secret.
+
 ## Supported versions
 
 Python 3.8 and later, with the OpenTelemetry releases each Python can install (tested with 3.8, 3.9 and 3.13 in CI,
