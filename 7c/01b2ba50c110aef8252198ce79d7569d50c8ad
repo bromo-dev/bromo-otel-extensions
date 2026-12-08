@@ -1,0 +1,47 @@
+python/src/bromo_otel/smoke.py
+  s_143e8747e8b680::t_c7f2a83b3cb041 18-19
+  s_143e8747e8b680::t_f7ca731e6236fa 1-17,20-34
+java/src/main/java/dev/bromo/otel/servicename/ServiceNamePrefixCustomizerProvider.java
+  s_143e8747e8b680::t_23792b24f3b1e5 1-44
+java/src/test/java/dev/bromo/otel/servicename/ServiceNamePrefixCustomizerProviderTest.java
+  s_143e8747e8b680::t_23792b24f3b1e5 1-50
+java/README.md
+  s_143e8747e8b680::t_23792b24f3b1e5 12,74-77
+  s_143e8747e8b680::t_7b59e9bbbb79d0 78
+python/README.md
+  s_143e8747e8b680::t_021b84bc5e73bf 57-93
+  s_143e8747e8b680::t_feb2636eb53fee 52-56,94
+python/src/bromo_otel/autostart.py
+  s_143e8747e8b680::t_c7f2a83b3cb041 1,34-40
+  s_143e8747e8b680::t_f7ca731e6236fa 2-33,41-72
+java/src/main/resources/META-INF/services/io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider
+  s_143e8747e8b680::t_23792b24f3b1e5 2
+SPEC.md
+  s_143e8747e8b680::t_23792b24f3b1e5 101-105
+  s_143e8747e8b680::t_021b84bc5e73bf 14,100,106-109
+  s_143e8747e8b680::t_41afcae656ac72 110
+python/tests/test_autostart.py
+  s_143e8747e8b680::t_6a948db0df4747 1-26
+python/pyproject.toml
+  s_143e8747e8b680::t_f7ca731e6236fa 66
+python/src/bromo_otel/runtime_requirements/requirements-3.8.txt
+  s_143e8747e8b680::t_7409764a529751 1-45
+python/src/bromo_otel/runtime_requirements/requirements-3.9.txt
+  s_143e8747e8b680::t_5b5bef3face796 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7c01b2ba50c110aef8252198ce79d7569d50c8ad",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
