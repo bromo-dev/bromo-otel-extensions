@@ -1,0 +1,45 @@
+# OpenTelemetry for Python 3.9: the last release that supports it (opentelemetry-python 1.41.1, contrib 0.62b1,
+# April 2026). Later releases require Python 3.10. Frozen: Python 3.9 itself is past end of life.
+#
+# The distro and the OTLP/HTTP exporter, the
+# instrumentations opentelemetry-bootstrap always installs, and the ones for libraries our services commonly use.
+# An instrumentation whose library is not installed is skipped at startup. For any other library, a service runs
+# opentelemetry-bootstrap -a install after its own pip install.
+opentelemetry-api==1.41.1
+opentelemetry-sdk==1.41.1
+opentelemetry-exporter-otlp-proto-http==1.41.1
+opentelemetry-exporter-otlp-proto-common==1.41.1
+opentelemetry-distro==0.62b1
+opentelemetry-instrumentation==0.62b1
+# Always installed by opentelemetry-bootstrap
+opentelemetry-instrumentation-asyncio==0.62b1
+opentelemetry-instrumentation-dbapi==0.62b1
+opentelemetry-instrumentation-logging==0.62b1
+opentelemetry-instrumentation-sqlite3==0.62b1
+opentelemetry-instrumentation-threading==0.62b1
+opentelemetry-instrumentation-urllib==0.62b1
+opentelemetry-instrumentation-wsgi==0.62b1
+# Web frameworks
+opentelemetry-instrumentation-asgi==0.62b1
+opentelemetry-instrumentation-fastapi==0.62b1
+opentelemetry-instrumentation-starlette==0.62b1
+opentelemetry-instrumentation-flask==0.62b1
+opentelemetry-instrumentation-django==0.62b1
+# HTTP and RPC clients
+opentelemetry-instrumentation-requests==0.62b1
+opentelemetry-instrumentation-urllib3==0.62b1
+opentelemetry-instrumentation-httpx==0.62b1
+opentelemetry-instrumentation-aiohttp-client==0.62b1
+opentelemetry-instrumentation-grpc==0.62b1
+# Databases and caches
+opentelemetry-instrumentation-sqlalchemy==0.62b1
+opentelemetry-instrumentation-pymysql==0.62b1
+opentelemetry-instrumentation-redis==0.62b1
+opentelemetry-instrumentation-pymongo==0.62b1
+opentelemetry-instrumentation-elasticsearch==0.62b1
+# Messaging and tasks
+opentelemetry-instrumentation-celery==0.62b1
+opentelemetry-instrumentation-kafka-python==0.62b1
+opentelemetry-instrumentation-confluent-kafka==0.62b1
+opentelemetry-instrumentation-aiokafka==0.62b1
+opentelemetry-instrumentation-pika==0.62b1

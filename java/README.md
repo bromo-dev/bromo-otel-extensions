@@ -9,8 +9,7 @@ The agent itself is not modified: the extension loads through the agent's offici
 |---|---|---|
 | `dev.bromo.otel.requestid` | the `xrequestid` propagator | `ConfigurablePropagatorProvider` |
 | `dev.bromo.otel.hostfilter` | trace headers kept off configured hosts | `AutoConfigurationCustomizerProvider`, `InstrumenterCustomizerProvider` |
-
-The two are independent: the host filter wraps whatever propagators are configured.
+| `dev.bromo.otel.servicename` | prefix the service name detected by the agent | `AutoConfigurationCustomizerProvider` |
 
 ## Use it
 
@@ -71,6 +70,11 @@ ENV JAVA_TOOL_OPTIONS="-javaagent:/otel/opentelemetry-javaagent.jar" \
 
 A deployment then overrides any of them with a variable of the same name, and turns the agent off with
 `OTEL_JAVAAGENT_ENABLED=false`.
+
+Supply `OTEL_SERVICE_NAME_PREFIX` (system property `otel.service.name.prefix`) from the deployment, such as a
+shared Kubernetes ConfigMap. With prefix `example`, a detected name of `orders` becomes `example-orders`.
+Explicit names set through `OTEL_SERVICE_NAME` or `service.name` in `OTEL_RESOURCE_ATTRIBUTES` take precedence.
+An empty prefix leaves detected names unchanged.
 
 ## Build
 

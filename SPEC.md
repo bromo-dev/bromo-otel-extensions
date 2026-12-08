@@ -11,6 +11,7 @@ Status of each part per language:
 | [`xrequestid` propagator](#1-the-xrequestid-propagator) | yes | yes |
 | [Log record fields](#2-log-fields) | through the agent's MDC | yes (`bromo_logfields`) |
 | [Trace header filter by host](#3-trace-header-filter-by-host) | yes | yes (`bromo_hostfilter`) |
+| [Apply deployment service-name prefixes](#4-apply-deployment-service-name-prefixes) | yes | yes (opt-in automatic startup) |
 
 ## 1. The `xrequestid` propagator
 
@@ -95,6 +96,17 @@ Cases: [`testdata/host-policy.json`](testdata/host-policy.json).
   reads the target host from the client span the HTTP client instrumentations (requests, urllib, urllib3, httpx,
   aiohttp-client) start before they inject. That span must be recording, as it is with the default sampler; a call
   under a span that is not recording counts as one to an unknown host.
+
+## 4. Apply deployment service-name prefixes
+
+The Java agent extension reads `OTEL_SERVICE_NAME_PREFIX` (system property `otel.service.name.prefix`)
+when building the telemetry resource. A configured prefix and a detected name are joined with a hyphen.
+Explicit `otel.service.name` and `service.name` in `otel.resource.attributes` take precedence. A missing
+prefix, a missing or unknown detected name, or a name already carrying the same prefix leaves the resource unchanged.
+
+Python automatic startup uses `OTEL_SERVICE_NAME_PREFIX`, with the base name chosen from
+`OTEL_SERVICE_NAME`, `SERVICE_NAME` or `service.name` in `OTEL_RESOURCE_ATTRIBUTES`, in that order.
+It applies the prefix before SDK initialization and preserves an already-prefixed name.
 
 ## Naming
 
