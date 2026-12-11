@@ -1,0 +1,23 @@
+python/src/bromo_otel/runtime_requirements/requirements-3.9.txt
+  s_143e8747e8b680::t_238c6b3cfbb1b8 4,6-7,28-32,45-54,61-70
+  s_143e8747e8b680::t_6add2f90d11429 5,71-76
+python/src/bromo_otel/runtime_requirements/requirements-3.8.txt
+  s_143e8747e8b680::t_238c6b3cfbb1b8 4,6-7,28-32,45-54,61-71
+  s_143e8747e8b680::t_6add2f90d11429 5,72-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8b533f69e875eca6749375b4a70197fb4aaae30c",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
