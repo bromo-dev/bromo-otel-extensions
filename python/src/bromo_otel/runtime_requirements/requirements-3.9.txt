@@ -1,10 +1,10 @@
 # OpenTelemetry for Python 3.9: the last release that supports it (opentelemetry-python 1.41.1, contrib 0.62b1,
 # April 2026). Later releases require Python 3.10. Frozen: Python 3.9 itself is past end of life.
 #
-# The distro and the OTLP/HTTP exporter, the
-# instrumentations opentelemetry-bootstrap always installs, and the ones for libraries our services commonly use.
-# An instrumentation whose library is not installed is skipped at startup. For any other library, a service runs
-# opentelemetry-bootstrap -a install after its own pip install.
+# The distro, OTLP/HTTP exporter and instrumentation packages published by this contrib release.
+# GenAI instrumentations are released separately and use compatible pins.
+# Application libraries are installed by the service. Auto-instrumentation skips integrations
+# whose application dependencies are missing or incompatible.
 opentelemetry-api==1.41.1
 opentelemetry-sdk==1.41.1
 opentelemetry-exporter-otlp-proto-http==1.41.1
@@ -25,6 +25,11 @@ opentelemetry-instrumentation-fastapi==0.62b1
 opentelemetry-instrumentation-starlette==0.62b1
 opentelemetry-instrumentation-flask==0.62b1
 opentelemetry-instrumentation-django==0.62b1
+opentelemetry-instrumentation-aiohttp-server==0.62b1
+opentelemetry-instrumentation-falcon==0.62b1
+opentelemetry-instrumentation-pyramid==0.62b1
+opentelemetry-instrumentation-remoulade==0.62b1
+opentelemetry-instrumentation-tornado==0.62b1
 # HTTP and RPC clients
 opentelemetry-instrumentation-requests==0.62b1
 opentelemetry-instrumentation-urllib3==0.62b1
@@ -37,9 +42,35 @@ opentelemetry-instrumentation-pymysql==0.62b1
 opentelemetry-instrumentation-redis==0.62b1
 opentelemetry-instrumentation-pymongo==0.62b1
 opentelemetry-instrumentation-elasticsearch==0.62b1
+opentelemetry-instrumentation-aiopg==0.62b1
+opentelemetry-instrumentation-asyncpg==0.62b1
+opentelemetry-instrumentation-cassandra==0.62b1
+opentelemetry-instrumentation-mysql==0.62b1
+opentelemetry-instrumentation-mysqlclient==0.62b1
+opentelemetry-instrumentation-psycopg==0.62b1
+opentelemetry-instrumentation-psycopg2==0.62b1
+opentelemetry-instrumentation-pymemcache==0.62b1
+opentelemetry-instrumentation-pymssql==0.62b1
+opentelemetry-instrumentation-tortoiseorm==0.62b1
 # Messaging and tasks
 opentelemetry-instrumentation-celery==0.62b1
 opentelemetry-instrumentation-kafka-python==0.62b1
 opentelemetry-instrumentation-confluent-kafka==0.62b1
 opentelemetry-instrumentation-aiokafka==0.62b1
 opentelemetry-instrumentation-pika==0.62b1
+opentelemetry-instrumentation-aio-pika==0.62b1
+# Cloud services
+opentelemetry-instrumentation-aws-lambda==0.62b1
+opentelemetry-instrumentation-boto3sqs==0.62b1
+opentelemetry-instrumentation-botocore==0.62b1
+# CLI, templates and host metrics
+opentelemetry-instrumentation-asyncclick==0.62b1
+opentelemetry-instrumentation-click==0.62b1
+opentelemetry-instrumentation-jinja2==0.62b1
+opentelemetry-instrumentation-system-metrics==0.62b1
+# GenAI
+opentelemetry-instrumentation-google-genai==0.7b2
+opentelemetry-instrumentation-openai-agents-v2==0.1.0
+opentelemetry-instrumentation-openai-v2==2.3b0
+opentelemetry-instrumentation-vertexai==2.0b0
+opentelemetry-util-genai==0.3b0
