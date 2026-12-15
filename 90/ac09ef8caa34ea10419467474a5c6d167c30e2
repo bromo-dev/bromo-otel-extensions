@@ -1,0 +1,39 @@
+README.md
+  s_143e8747e8b680::t_6becb8e1d2c149 21
+python/pyproject.toml
+  s_143e8747e8b680::t_6becb8e1d2c149 12
+.github/workflows/release.yml
+  s_143e8747e8b680::t_6becb8e1d2c149 71-72
+python/README.md
+  s_143e8747e8b680::t_6becb8e1d2c149 100,107
+  h_ee762671fd8630 57
+  s_143e8747e8b680::t_3848f7db602a7e 101-102
+README.zh-CN.md
+  s_143e8747e8b680::t_6becb8e1d2c149 15
+.github/workflows/python.yml
+  s_143e8747e8b680::t_6becb8e1d2c149 16,24,39
+python/src/bromo_otel/runtime_requirements/requirements-3.14.txt
+  s_143e8747e8b680::t_3848f7db602a7e 43
+  s_143e8747e8b680::t_0485c1e62c726e 1,7-12,14-20,22-31,33-37,39-42,44-53,55-60,62-64,66-69,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "90ac09ef8caa34ea10419467474a5c6d167c30e2",
+  "prompts": {},
+  "humans": {
+    "h_ee762671fd8630": {
+      "author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  },
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
