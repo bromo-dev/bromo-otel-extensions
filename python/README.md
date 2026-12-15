@@ -97,8 +97,10 @@ name as supplied. An already-prefixed name is preserved. Load collector credenti
 
 ## Supported versions
 
-Python 3.8 and later, with the OpenTelemetry releases each Python can install (tested with 3.8, 3.9 and 3.13 in CI,
-among others).
+CI tests Python 3.8 through 3.15 with the newest compatible OpenTelemetry packages.
+For automatic startup, `python -m bromo_otel.autostart requirements` returns a bundled
+requirements file on Python 3.8, 3.9, 3.14 and 3.15. Each Python version has an independent
+set of pinned runtime dependencies.
 
 ## Develop
 
