@@ -8,8 +8,8 @@ Carries the request id under its own header, ``x-request-id``, wherever the inst
 * Inbound: a valid ``x-request-id`` is kept as received. Without one, the request id is the trace id just
   extracted, so whatever did arrive still correlates; failing that, a new 32 hex id.
 * In process: held as the baggage entry ``request_id``, which the context carries across ``await`` and, with the
-  threading instrumentation, across threads. Do not enable the ``baggage`` propagator as well: it would send every
-  entry, this one included, in a ``baggage`` header.
+  threading instrumentation, across threads. The ``bromo_baggage`` propagator sends the other baggage entries
+  in a W3C ``baggage`` header.
 * Outbound: written as ``x-request-id``.
 
 Never raises: the composite propagator calls the configured propagators in turn, and a failure here must not cost the

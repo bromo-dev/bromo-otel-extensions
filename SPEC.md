@@ -48,7 +48,8 @@ and inject writes nothing.
 
 ### The `baggage` propagator
 
-Do not select it as well: it would send every baggage entry, `request_id` included, in a `baggage` header.
+In Python, select `bromo_baggage` to propagate other W3C baggage while keeping `request_id` on
+`x-request-id`. The standard `baggage` propagator includes `request_id` in the baggage header.
 
 ## 2. Log fields
 

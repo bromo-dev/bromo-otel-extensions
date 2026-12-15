@@ -33,7 +33,11 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 port = server.server_address[1]
 
 # A request as the server instrumentations start it: extracted from the inbound headers.
-inbound = {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", "x-request-id": "req-e2e"}
+inbound = {
+    "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+    "x-request-id": "req-e2e",
+    "baggage": "tenant=internal,request_id=from-baggage",
+}
 token = context.attach(propagate.extract(inbound))
 with trace.get_tracer("e2e").start_as_current_span("request", kind=trace.SpanKind.SERVER):
     record = logging.getLogRecordFactory()("e2e", logging.INFO, "e2e.py", 1, "message", (), None)
@@ -53,7 +57,7 @@ def test_under_opentelemetry_instrument():
     scripts = sysconfig.get_path("scripts")
     env = dict(
         os.environ,
-        OTEL_PROPAGATORS="tracecontext,xrequestid",
+        OTEL_PROPAGATORS="tracecontext,bromo_baggage,xrequestid",
         OTEL_TRACES_EXPORTER="none",
         OTEL_METRICS_EXPORTER="none",
         OTEL_LOGS_EXPORTER="none",
@@ -75,8 +79,9 @@ def test_under_opentelemetry_instrument():
     internal, partner = out["received"]["/internal"], out["received"]["/partner"]
 
     assert internal["x-request-id"] == "req-e2e"
+    assert internal["baggage"] == "tenant=internal"
     assert internal["traceparent"].startswith("00-4bf92f3577b34da6a3ce929d0e0e4736-")
-    assert not {"traceparent", "tracestate", "x-request-id"} & set(partner)
+    assert not {"traceparent", "tracestate", "baggage", "x-request-id"} & set(partner)
     assert out["log"]["request_id"] == "req-e2e"
     assert out["log"]["trace_id"] == "4bf92f3577b34da6a3ce929d0e0e4736"
     assert len(out["log"]["span_id"]) == 16

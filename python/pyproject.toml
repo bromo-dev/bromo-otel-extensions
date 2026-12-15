@@ -13,6 +13,7 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "opentelemetry-api>=1.15",
     "opentelemetry-instrumentation>=0.36b0",
+    "wrapt>=1.16,<3",
 ]
 keywords = ["opentelemetry", "otel", "tracing", "propagator", "x-request-id"]
 classifiers = [
@@ -30,10 +31,12 @@ Issues = "https://github.com/bromo-dev/bromo-otel-extensions/issues"
 
 [project.entry-points.opentelemetry_propagator]
 xrequestid = "bromo_otel.requestid:XRequestIdPropagator"
+bromo_baggage = "bromo_otel.baggage:BromoBaggagePropagator"
 
 [project.entry-points.opentelemetry_instrumentor]
 bromo_logfields = "bromo_otel.logfields:LogFieldsInstrumentor"
 bromo_hostfilter = "bromo_otel.hostfilter:HostFilterInstrumentor"
+bromo_aliyun_mq_http = "bromo_otel.aliyun_mq_http:AliyunMqHttpInstrumentor"
 
 [dependency-groups]
 dev = [
@@ -41,6 +44,7 @@ dev = [
     # The end-to-end test runs a script under opentelemetry-instrument, with the requests instrumentation.
     "opentelemetry-distro",
     "opentelemetry-instrumentation-requests",
+    "mq-http-sdk>=1.0.3,<2",
     "requests",
 ]
 

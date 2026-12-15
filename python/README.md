@@ -7,8 +7,10 @@ registered through entry points: installing the package is enough, no code chang
 | Entry point | Group | What it does |
 |---|---|---|
 | `xrequestid` | `opentelemetry_propagator` | propagates `x-request-id` under its own header, held in process as the baggage entry `request_id` |
+| `bromo_baggage` | `opentelemetry_propagator` | propagates W3C baggage while keeping the request ID on its dedicated header |
 | `bromo_hostfilter` | `opentelemetry_instrumentor` | keeps trace headers off outbound HTTP calls to listed hosts |
 | `bromo_logfields` | `opentelemetry_instrumentor` | puts `request_id`, `trace_id` and `span_id` on every log record |
+| `bromo_aliyun_mq_http` | `opentelemetry_instrumentor` | traces publishes, ordinary and ordered receives, and transaction half-message receives when `mq-http-sdk` is installed |
 
 ## Use it
 
@@ -22,8 +24,8 @@ OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
 opentelemetry-instrument python app.py
 ```
 
-- List `xrequestid` after `tracecontext`. Do not add `baggage`: it would send every baggage entry, this one
-  included, in a `baggage` header.
+- List `xrequestid` after `tracecontext`. To propagate additional baggage over HTTP and gRPC, use
+  `OTEL_PROPAGATORS=tracecontext,bromo_baggage,xrequestid`. This keeps `request_id` on `x-request-id`.
 - Propagation works without any backend: set `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER` and
   `OTEL_LOGS_EXPORTER` to `none` until one exists.
 - Log fields: use them in a format, `%(request_id)s %(trace_id)s %(span_id)s`; a JSON formatter finds them as record
@@ -49,9 +51,31 @@ from bromo_otel.requestid import current_request_id
 current_request_id()  # the request id of the current context, or None outside a request
 ```
 
+### Aliyun RocketMQ HTTP
+
+The SDK instrumentor carries W3C trace context and baggage in message properties. It carries the request
+ID in the dedicated `x-request-id` property. Baggage is current during `process_record()` and restored when the
+handler finishes. Send and receive spans record the broker address and configured port.
+Send and process spans carry the message tag when present.
+Receive spans link to the publish spans of the messages in the batch and include each message's
+tag on its link. A receive span has a tag attribute when every message in the batch shares that tag.
+Use `process_record()` where the consumer calls its handler to start a span for that message and
+make its context current:
+
+```python
+from bromo_otel.aliyun_mq_http import process_record
+
+for message in consumer.consume_message_orderly(batch_size=16, wait_seconds=1):
+    with process_record(message, topic="orders", consumer_group="workers"):
+        handle_message(message)
+```
+
+Use `transactional=True` in handlers for transaction half messages. The SDK remains an application
+dependency. Disable the automatic SDK hooks with `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=bromo_aliyun_mq_http`.
+
 ## Automatic startup
 
-When either Bromo instrumentor starts, it prints `bromo-otel-python-extension - version: <version>`
+When a Bromo instrumentor starts, it prints `bromo-otel-python-extension - version: <version>`
 to standard error once per interpreter.
 
 After installing this extension's wheel, use its runtime profile to prepare a Python 3.14
