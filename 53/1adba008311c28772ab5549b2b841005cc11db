@@ -1,0 +1,55 @@
+python/README.md
+  s_143e8747e8b680::t_5bf76dda9acd44 10,28
+  s_143e8747e8b680::t_c719f903a33344 27,56-57
+  s_143e8747e8b680::t_ec15cfc3189e00 58-59
+  s_143e8747e8b680::t_4062e3299bb23e 13,54-55,64-75,78
+  s_143e8747e8b680::t_a32aea37eb99ec 60-63
+python/tests/test_entry_points.py
+  s_143e8747e8b680::t_957152358117d5 19-20
+  s_143e8747e8b680::t_f27319d3d8d3f0 15,26
+python/src/bromo_otel/requestid.py
+  s_143e8747e8b680::t_c719f903a33344 11-12
+SPEC.md
+  s_143e8747e8b680::t_5bf76dda9acd44 51-52
+python/src/bromo_otel/aliyun_mq_http.py
+  s_143e8747e8b680::t_674f0e7b3fd5fc 1-8,10,12-17,20-21,27-49,67-69,71-83,101-105,114-119,121-136,142-164,166-185,189-191,198-202,204-230
+  s_143e8747e8b680::t_ff1d82ac7a1222 192,194,196-197
+  s_143e8747e8b680::t_fab5dc09c8eda7 26,70,90
+  s_143e8747e8b680::t_a32aea37eb99ec 9,25,50-66,84-85,137-141,165,186-188,193,195
+  s_143e8747e8b680::t_f27319d3d8d3f0 108-112
+  s_143e8747e8b680::t_5bf76dda9acd44 11,18,22,24,91-100,106,113,120
+  s_143e8747e8b680::t_c719f903a33344 19,23,86-89,107
+  s_143e8747e8b680::t_ec15cfc3189e00 203
+python/tests/test_end_to_end.py
+  s_143e8747e8b680::t_545985bc7a28be 36-40,60,82,84
+python/src/bromo_otel/baggage.py
+  s_143e8747e8b680::t_5bf76dda9acd44 1-25
+python/pyproject.toml
+  s_143e8747e8b680::t_5bf76dda9acd44 34
+  s_143e8747e8b680::t_674f0e7b3fd5fc 16,39,47
+python/tests/test_baggage.py
+  s_143e8747e8b680::t_f27319d3d8d3f0 1-25
+python/tests/test_aliyun_mq_http.py
+  s_143e8747e8b680::t_4062e3299bb23e 142,146,236
+  s_143e8747e8b680::t_957152358117d5 1-9,11-22,24-31,33-70,73,75-108,117-122,139-141,143-145,147-158,219-220,230-235,237-273
+  s_143e8747e8b680::t_f27319d3d8d3f0 10,159-179,181,183-184,186-187,189-192,207-218
+  s_143e8747e8b680::t_fab5dc09c8eda7 221-229
+  s_143e8747e8b680::t_c719f903a33344 180,182,185,188,193-206
+  s_143e8747e8b680::t_ff1d82ac7a1222 23,32,71-72,74,109-116,123-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "531adba008311c28772ab5549b2b841005cc11db",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
