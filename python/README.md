@@ -54,7 +54,7 @@ current_request_id()  # the request id of the current context, or None outside a
 When either Bromo instrumentor starts, it prints `bromo-otel-python-extension - version: <version>`
 to standard error once per interpreter.
 
-After installing this extension's wheel, use its runtime profile to prepare a Python 3.8 or 3.9
+After installing this extension's wheel, use its runtime profile to prepare a Python 3.14
 interpreter for automatic instrumentation:
 
 ```shell
@@ -97,16 +97,14 @@ name as supplied. An already-prefixed name is preserved. Load collector credenti
 
 ## Supported versions
 
-CI tests Python 3.8 through 3.15 with the newest compatible OpenTelemetry packages.
-For automatic startup, `python -m bromo_otel.autostart requirements` returns a bundled
-requirements file on Python 3.8, 3.9, 3.14 and 3.15. Each Python version has an independent
-set of pinned runtime dependencies.
+The extension and its shared base image support Python 3.14.
+For Elasticsearch on Python 3.14, use the client's
+[native OpenTelemetry instrumentation](https://www.elastic.co/docs/reference/elasticsearch/clients/python/opentelemetry).
 
 ## Develop
 
 ```shell
-uv run pytest                  # or: pip install -e . pytest && pytest
-uv run --python 3.8 pytest     # another Python
+uv run --python 3.14 pytest     # or: pip install -e . pytest && pytest on Python 3.14
 ```
 
 `tests/test_end_to_end.py` runs a script under `opentelemetry-instrument` with the requests instrumentation, as a

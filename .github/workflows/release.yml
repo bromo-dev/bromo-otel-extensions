@@ -68,8 +68,8 @@ jobs:
       - name: Version from the tag
         run: echo "VERSION=${GITHUB_REF_NAME#python/v}" >> "$GITHUB_ENV"
       - run: cmp LICENSE ../LICENSE && cmp NOTICE ../NOTICE
-      - run: uv run --python 3.13 pytest -q
-      - run: uv build
+      - run: uv run --python 3.14 pytest -q
+      - run: uv build --python 3.14
       - name: Check the built version is the tag's
         run: ls "dist/bromo_otel_python_extension-${VERSION}-py3-none-any.whl" "dist/bromo_otel_python_extension-${VERSION}.tar.gz"
       - name: Checksums

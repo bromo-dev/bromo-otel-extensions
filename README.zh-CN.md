@@ -12,7 +12,7 @@ OpenTelemetry 自动插桩的扩展，提供 Java 和 Python 两种实现，补�
 | 语言 | 目录 | 包 | 适用于 |
 |---|---|---|---|
 | Java | [`java/`](java) | `dev.bromo:bromo-otel-java-extension` | OpenTelemetry Java agent 2.x（基于 2.34.0 构建和测试），Java 8+ |
-| Python | [`python/`](python) | `bromo-otel-python-extension` | OpenTelemetry Python 自动插桩，Python 3.8+ |
+| Python | [`python/`](python) | `bromo-otel-python-extension` | Python 3.14 的 OpenTelemetry 自动插桩 |
 
 **状态：0.1，尚未发布**到 Maven Central 和 PyPI。jar 和 wheel 附在每个 [GitHub Release](https://github.com/bromo-dev/bromo-otel-extensions/releases) 上，也可以从源码构建（见各目录的 README）。
 

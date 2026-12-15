@@ -13,20 +13,15 @@ permissions:
 
 jobs:
   test:
-    name: Python ${{ matrix.python }}
+    name: Python 3.14
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     defaults:
       run:
         working-directory: python
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      # Each Python gets the newest OpenTelemetry release it can install.
-      - run: uv run --python ${{ matrix.python }} pytest -q
+      - run: uv run --python 3.14 pytest -q
 
   package:
     runs-on: ubuntu-latest
@@ -41,7 +36,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       # The package carries copies of the repository's LICENSE and NOTICE: they must not drift.
       - run: cmp LICENSE ../LICENSE && cmp NOTICE ../NOTICE
-      - run: uv build
+      - run: uv build --python 3.14
       - uses: actions/upload-artifact@v7
         with:
           name: bromo-otel-python-extension
