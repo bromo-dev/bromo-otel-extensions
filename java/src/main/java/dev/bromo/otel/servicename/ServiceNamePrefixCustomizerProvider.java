@@ -10,15 +10,22 @@ import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizer;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider;
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
 import io.opentelemetry.sdk.resources.Resource;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /** Prefixes the service name detected by the agent when the deployment opts in. */
 public final class ServiceNamePrefixCustomizerProvider implements AutoConfigurationCustomizerProvider {
 
+    private static final Logger LOG = Logger.getLogger(ServiceNamePrefixCustomizerProvider.class.getName());
     private static final AttributeKey<String> SERVICE_NAME = AttributeKey.stringKey("service.name");
 
     @Override
     public void customize(AutoConfigurationCustomizer customizer) {
-        customizer.addResourceCustomizer(ServiceNamePrefixCustomizerProvider::applyPrefix);
+        customizer.addResourceCustomizer((resource, config) -> {
+            Resource result = applyPrefix(resource, config);
+            LOG.log(Level.INFO, "bromo-otel-java-extension - service.name: {0}", result.getAttribute(SERVICE_NAME));
+            return result;
+        });
     }
 
     static Resource applyPrefix(Resource resource, ConfigProperties config) {

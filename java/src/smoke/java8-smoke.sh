@@ -17,6 +17,7 @@ log=target/smoke-classes/startup.log
 "${JAVA8_HOME}/bin/java" \
   -javaagent:target/agent/opentelemetry-javaagent.jar \
   -Dotel.javaagent.extensions="${extension}" \
+  -Dotel.service.name=smoke-app -Dotel.service.name.prefix=test \
   -Dotel.propagators=tracecontext,xrequestid \
   -Dotel.traces.exporter=none -Dotel.metrics.exporter=none -Dotel.logs.exporter=none \
   -Dbromo.otel.propagation.excluded-hosts=127.0.0.1 \
@@ -24,3 +25,4 @@ log=target/smoke-classes/startup.log
 cat "$log"
 version=${extension#target/bromo-otel-java-extension-}
 grep -Fq "bromo-otel-java-extension - version: ${version%.jar}" "$log"
+grep -Fq "bromo-otel-java-extension - service.name: smoke-app" "$log"
