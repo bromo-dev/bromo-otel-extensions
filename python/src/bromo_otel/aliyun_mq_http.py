@@ -6,7 +6,9 @@
 from contextlib import contextmanager
 from copy import copy
 from functools import partial
+from threading import Lock
 from urllib.parse import urlsplit
+from weakref import WeakKeyDictionary
 
 from opentelemetry import context, trace
 from opentelemetry.instrumentation.instrumentor import BaseInstrumentor
@@ -24,6 +26,10 @@ _REQUEST_ID = XRequestIdPropagator()
 _PROPAGATION_PROPERTIES = ("traceparent", "tracestate", "baggage")
 _MESSAGE_TAG = "rocketmq.message.tag"
 _ACTIVE_RECORD = context.create_key("bromo_aliyun_mq_record")
+# A handler may run on another thread long after the poll ends. Keep only
+# the access point, never a strong reference to the message or SDK client.
+_RECORD_ENDPOINTS = WeakKeyDictionary()
+_ENDPOINT_LOCK = Lock()
 
 
 def _attributes(operation, *, topic=None, group=None, namespace=None, transactional=False):
@@ -49,19 +55,29 @@ def _message_context(record):
 
 def _broker_attributes(client):
     host = getattr(client, "host", None)
-    if not host:
+    if not isinstance(host, str) or not host:
         return {}
     try:
-        endpoint = urlsplit(f"//{host}")
+        # MQClient strips the scheme and stores it separately.
+        endpoint = urlsplit(host if "://" in host else f"//{host}")
         address, port = endpoint.hostname, endpoint.port
     except ValueError:
         return {}
-    if not address:
+    if not address or endpoint.scheme not in ("", "http", "https"):
         return {}
-    attributes = {"server.address": address}
-    if port is not None:
-        attributes["server.port"] = port
-    return attributes
+    if port is None:
+        secure = endpoint.scheme == "https" if endpoint.scheme else getattr(client, "is_https", False)
+        port = 443 if secure else 80
+    return {"server.address": address, "server.port": port}
+
+
+def _record_endpoint(record):
+    try:
+        with _ENDPOINT_LOCK:
+            return _RECORD_ENDPOINTS.get(record, {})
+    except TypeError:
+        # Manual callers can supply unhashable or non-weak-referenceable records.
+        return {}
 
 
 @contextmanager
@@ -79,6 +95,7 @@ def process_record(record, *, topic=None, consumer_group=None, namespace=None, t
     attributes = _attributes(
         "process", topic=topic, group=consumer_group, namespace=namespace, transactional=transactional
     )
+    attributes.update(_record_endpoint(record))
     if record.message_id:
         attributes["messaging.message.id"] = record.message_id
     if record.message_tag:
@@ -162,7 +179,8 @@ def _receive(tracer, mq_error, transactional, wrapped, instance, args, kwargs):
         namespace=instance.instance_id,
         transactional=transactional,
     )
-    attributes.update(_broker_attributes(instance.mq_client))
+    endpoint = _broker_attributes(instance.mq_client)
+    attributes.update(endpoint)
     with tracer.start_as_current_span(
         f"receive {topic}",
         kind=trace.SpanKind.CLIENT,
@@ -181,6 +199,14 @@ def _receive(tracer, mq_error, transactional, wrapped, instance, args, kwargs):
                 span.record_exception(error)
             raise
 
+        # A process span can be sampled even when the receive span was dropped.
+        if endpoint:
+            with _ENDPOINT_LOCK:
+                for record in records:
+                    try:
+                        _RECORD_ENDPOINTS[record] = endpoint
+                    except TypeError:
+                        continue
         span.set_attribute("messaging.batch.message_count", len(records))
         if span.is_recording():
             tags = {record.message_tag for record in records}

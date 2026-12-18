@@ -55,7 +55,13 @@ current_request_id()  # the request id of the current context, or None outside a
 
 The SDK instrumentor carries W3C trace context and baggage in message properties. It carries the request
 ID in the dedicated `x-request-id` property. Baggage is current during `process_record()` and restored when the
-handler finishes. Send and receive spans record the broker address and configured port.
+handler finishes. Send, receive and process spans report the SDK's HTTP access point in
+`server.address` and `server.port`. An explicit port takes precedence over the HTTP (80) or HTTPS (443)
+default. The SDK does not expose the broker behind the gateway.
+
+Pass the original message returned by a traced poll to `process_record()`. The extension associates
+the receiving endpoint with that object, including for ordered batches and transaction half messages.
+It does not write endpoint details into message properties or assume the producer uses the same gateway.
 Send and process spans carry the message tag when present.
 Receive spans link to the publish spans of the messages in the batch and include each message's
 tag on its link. A receive span has a tag attribute when every message in the batch shares that tag.

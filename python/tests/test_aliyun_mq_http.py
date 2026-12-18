@@ -1,7 +1,13 @@
 # Copyright The bromo-dev Authors
 # SPDX-License-Identifier: Apache-2.0
 
+import gc
+import weakref
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
+
 import pytest
+from mq_http_sdk.mq_client import MQClient
 from mq_http_sdk.mq_consumer import MQConsumer, Message
 from mq_http_sdk.mq_exception import MQServerException
 from mq_http_sdk.mq_producer import MQProducer, MQTransProducer, TopicMessage
@@ -111,7 +117,7 @@ def test_rocketmq_trace_and_acknowledgements(telemetry, receive_method):
     assert [span.attributes["rocketmq.message.tag"] for span in sends] == list(tags)
     assert [span.attributes["rocketmq.message.tag"] for span in processes] == list(tags)
     assert receive.attributes.get("rocketmq.message.tag") == (tags[0] if transactional else None)
-    for span in [*sends, receive]:
+    for span in [*sends, receive, *processes]:
         assert span.attributes["server.address"] == "broker.example"
         assert span.attributes["server.port"] == 8080
     assert [span.parent.span_id for span in processes] == [span.context.span_id for span in sends]
@@ -124,7 +130,13 @@ def test_rocketmq_trace_and_acknowledgements(telemetry, receive_method):
 
 @pytest.mark.parametrize(
     "endpoint,address,port",
-    [("broker.example", "broker.example", None), ("[::1]:8081", "::1", 8081), ("[malformed", None, None)],
+    [
+        ("broker.example", "broker.example", 80),
+        ("[::1]:8081", "::1", 8081),
+        ("[malformed", None, None),
+        ("broker.example:invalid", None, None),
+        ("https://user:pass@broker.example/path?query=value", "broker.example", 443),
+    ],
 )
 def test_broker_attributes_preserve_send_without_a_tag(telemetry, endpoint, address, port):
     _, exporter = telemetry
@@ -136,6 +148,68 @@ def test_broker_attributes_preserve_send_without_a_tag(telemetry, endpoint, addr
     assert send.attributes.get("server.address") == address
     assert send.attributes.get("server.port") == port
     assert "rocketmq.message.tag" not in send.attributes
+
+
+@pytest.mark.parametrize("scheme,port", [("http", 80), ("https", 443), ("https", 8443)])
+def test_sdk_endpoint_survives_receive_without_poll_sampling(telemetry, monkeypatch, scheme, port):
+    tracer, exporter = telemetry
+    # Use the SDK's own URL parsing without opening a network connection.
+    monkeypatch.setattr("mq_http_sdk.mq_client.MQHttp", lambda *args, **kwargs: None)
+    suffix = ":8443" if port == 8443 else ""
+    client = MQClient(f"{scheme}://broker.example{suffix}/", "test", "test")
+    transport = Transport()
+    client.publish_message = transport.publish_message
+    client.consume_message = transport.consume_message
+    client.get_producer("instance", "orders").publish_message(TopicMessage("body"))
+    instrumentor = AliyunMqHttpInstrumentor()
+    instrumentor.uninstrument()
+    instrumentor.instrument(tracer_provider=trace.NoOpTracerProvider())
+    message, = client.get_consumer("instance", "orders", "workers", "").consume_message()
+    with process_record(message, tracer=tracer):
+        pass
+    send, process = exporter.get_finished_spans()
+    assert process.parent.span_id == send.context.span_id
+    for span in (send, process):
+        assert span.attributes["server.address"] == "broker.example"
+        assert span.attributes["server.port"] == port
+
+
+def test_process_uses_receiving_endpoint_per_record_without_mutating_messages(telemetry):
+    tracer, _ = telemetry
+    records = []
+    for host in ("first.example:8080", "second.example:8081"):
+        transport = Transport()
+        transport.host = "publisher.example"
+        MQProducer("instance", "orders", transport).publish_message(TopicMessage("body"))
+        transport.host = host
+        record, = MQConsumer("instance", "orders", "workers", "", transport).consume_message()
+        assert set(vars(record)) == set(vars(Message()))
+        assert set(record.properties) == {"traceparent"}
+        records.append(record)
+
+    def process(record):
+        with process_record(record, tracer=tracer) as span:
+            return span.attributes["server.address"], span.attributes["server.port"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(process, [*records, records[0]])) == [
+            ("first.example", 8080), ("second.example", 8081), ("first.example", 8080)
+        ]
+
+
+def test_endpoint_does_not_retain_records_or_leak_to_manual_handlers(telemetry):
+    tracer, _ = telemetry
+    transport = Transport()
+    MQProducer("instance", "orders", transport).publish_message(TopicMessage("body"))
+    record, = MQConsumer("instance", "orders", "workers", "", transport).consume_message()
+    reference = weakref.ref(record)
+    manual = SimpleNamespace(**vars(record))
+    del record
+    gc.collect()
+    assert reference() is None
+    with process_record(manual, tracer=tracer) as span:
+        assert "server.address" not in span.attributes
+        assert "server.port" not in span.attributes
 
 
 def test_invalid_tracestate_does_not_break_publish_or_mutate_retried_message(telemetry):

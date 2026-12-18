@@ -122,6 +122,16 @@ It applies the prefix before SDK initialization and preserves an already-prefixe
   `server.address` and `server.port` when the SDK returns an unambiguous endpoint.
 - No message payloads, credentials or arbitrary message properties are copied into span attributes.
 
+## 6. Python RocketMQ HTTP endpoints
+
+- Send and receive spans use the local SDK client's HTTP access point for `server.address` and
+  `server.port`. Use the explicit port when present, otherwise 80 for HTTP or 443 for HTTPS.
+  Exclude credentials, paths and query strings. The gateway does not expose the backend broker address.
+- A process span uses the receiving client's endpoint for the original message object, even if the
+  poll was not sampled. This applies to ordinary, ordered and transaction half messages.
+  Do not propagate the endpoint in message properties or retain messages after the caller releases them.
+- When the endpoint is unavailable, omit its attributes and preserve message processing.
+
 ## Naming
 
 Settings of this project use the prefix `BROMO_OTEL_` (system properties `bromo.otel.`), not `OTEL_`: that prefix
