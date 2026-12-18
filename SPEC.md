@@ -124,6 +124,11 @@ It applies the prefix before SDK initialization and preserves an already-prefixe
 
 ## 6. Python RocketMQ HTTP endpoints
 
+- Send, receive and process spans also expose legacy `messaging.system=rocketmq` and
+  `messaging.operation` (`publish`, `receive`, `process`) alongside current messaging attributes.
+  Mirror the HTTP access point in `net.peer.name` and `net.peer.port` when known.
+- Empty batches and the SDK's `MessageNotExist` exception produce no receive span. Preserve the
+  SDK return value or exception. For non-empty polls and other failures, include the time spent polling.
 - Send and receive spans use the local SDK client's HTTP access point for `server.address` and
   `server.port`. Use the explicit port when present, otherwise 80 for HTTP or 443 for HTTPS.
   Exclude credentials, paths and query strings. The gateway does not expose the backend broker address.

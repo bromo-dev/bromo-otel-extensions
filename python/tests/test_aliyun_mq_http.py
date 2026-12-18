@@ -4,6 +4,7 @@
 import gc
 import weakref
 from concurrent.futures import ThreadPoolExecutor
+from time import time_ns
 from types import SimpleNamespace
 
 import pytest
@@ -81,7 +82,9 @@ def test_rocketmq_trace_and_acknowledgements(telemetry, receive_method):
             message.put_property("key", "preserved")
             producer.publish_message(message=message)
             assert message.properties == {"key": "preserved"}
+    before = time_ns()
     messages = getattr(consumer, receive_method)(2, 1)
+    after = time_ns()
     assert [record.message_body for record in messages] == ["first", "second"]
 
     for record in messages:
@@ -109,6 +112,7 @@ def test_rocketmq_trace_and_acknowledgements(telemetry, receive_method):
     children = [span for span in spans if span.name.startswith("handle ")]
     assert len(sends) == len(processes) == len(children) == 2
     assert receive.kind is trace.SpanKind.CLIENT
+    assert before <= receive.start_time <= receive.end_time <= after
     assert receive.attributes["messaging.batch.message_count"] == 2
     assert receive.attributes["messaging.consumer.group.name"] == "workers"
     assert [link.context.span_id for link in receive.links] == [span.context.span_id for span in sends]
@@ -120,6 +124,11 @@ def test_rocketmq_trace_and_acknowledgements(telemetry, receive_method):
     for span in [*sends, receive, *processes]:
         assert span.attributes["server.address"] == "broker.example"
         assert span.attributes["server.port"] == 8080
+        assert span.attributes["net.peer.name"] == span.attributes["server.address"]
+        assert span.attributes["net.peer.port"] == span.attributes["server.port"]
+        assert span.attributes["messaging.system"] == span.attributes["messaging.system.name"] == "rocketmq"
+        operation = span.attributes["messaging.operation.type"]
+        assert span.attributes["messaging.operation"] == ("publish" if operation == "send" else operation)
     assert [span.parent.span_id for span in processes] == [span.context.span_id for span in sends]
     assert [span.context.trace_id for span in processes] == [span.context.trace_id for span in sends]
     assert [span.parent.span_id for span in children] == [span.context.span_id for span in processes]
@@ -147,6 +156,8 @@ def test_broker_attributes_preserve_send_without_a_tag(telemetry, endpoint, addr
     send, = exporter.get_finished_spans()
     assert send.attributes.get("server.address") == address
     assert send.attributes.get("server.port") == port
+    assert send.attributes.get("net.peer.name") == address
+    assert send.attributes.get("net.peer.port") == port
     assert "rocketmq.message.tag" not in send.attributes
 
 
@@ -301,25 +312,39 @@ def test_explicit_processing_reuses_an_active_span_for_the_same_record(telemetry
     assert len(exporter.get_finished_spans()) == 1
 
 
-@pytest.mark.parametrize("code", ["MessageNotExist", "ServiceUnavailable"])
-def test_empty_poll_preserves_sdk_exception_and_only_marks_real_errors(telemetry, code):
-    _, exporter = telemetry
+@pytest.mark.parametrize("method", ["consume_message", "consume_message_orderly", "consume_half_message"])
+@pytest.mark.parametrize("code", [None, "MessageNotExist", "ServiceUnavailable"])
+def test_skip_empty_polls_and_preserve_real_errors(telemetry, method, code):
+    tracer, exporter = telemetry
+    error = MQServerException(code, "poll response", "test-req", "test-broker") if code else None
 
     class PollError(Transport):
         def consume_message(self, request, response):
-            raise MQServerException(code, "poll response", "test-req", "test-broker")
+            if error is not None:
+                raise error
+            super().consume_message(request, response)
 
-    consumer = MQConsumer("instance", "orders", "workers", "", PollError())
-    with pytest.raises(MQServerException) as error:
-        consumer.consume_message()
-    assert error.value.type == code
-    receive, = exporter.get_finished_spans()
-    if code == "MessageNotExist":
-        assert receive.status.status_code is trace.StatusCode.UNSET
-        assert receive.attributes["messaging.batch.message_count"] == 0
+    if method == "consume_half_message":
+        consumer = MQTransProducer("instance", "orders", "workers", PollError())
     else:
-        assert receive.status.status_code is trace.StatusCode.ERROR
-        assert len(receive.events) == 1
+        consumer = MQConsumer("instance", "orders", "workers", "", PollError())
+    with tracer.start_as_current_span("parent") as parent:
+        if error is not None:
+            with pytest.raises(MQServerException) as caught:
+                getattr(consumer, method)(1, 1)
+            assert caught.value is error
+        else:
+            assert getattr(consumer, method)(1, 1) == []
+        assert trace.get_current_span() is parent
+        if code in (None, "MessageNotExist"):
+            assert not exporter.get_finished_spans()
+        else:
+            receive, = exporter.get_finished_spans()
+            assert receive.parent == parent.context
+            assert receive.status.status_code is trace.StatusCode.ERROR
+            assert receive.attributes["error.type"] == "MQServerException"
+            assert receive.attributes["net.peer.port"] == 8080
+            assert len(receive.events) == 1
 
 
 def test_handler_failure_without_trace_header_inherits_ambient_and_restores_context(telemetry):

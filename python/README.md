@@ -58,6 +58,11 @@ ID in the dedicated `x-request-id` property. Baggage is current during `process_
 handler finishes. Send, receive and process spans report the SDK's HTTP access point in
 `server.address` and `server.port`. An explicit port takes precedence over the HTTP (80) or HTTPS (443)
 default. The SDK does not expose the broker behind the gateway.
+For older backends, spans also carry `net.peer.name`, `net.peer.port`, `messaging.system` and
+`messaging.operation`. A send uses the legacy operation `publish` and the current operation `send`.
+
+Empty batches and `MessageNotExist` produce no receive span. The caller still receives the original
+result or exception. Other failures produce an error span with the time spent polling.
 
 Pass the original message returned by a traced poll to `process_record()`. The extension associates
 the receiving endpoint with that object, including for ordered batches and transaction half messages.

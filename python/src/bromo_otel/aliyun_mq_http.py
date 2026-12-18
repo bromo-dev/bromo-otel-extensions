@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from copy import copy
 from functools import partial
 from threading import Lock
+from time import time_ns
 from urllib.parse import urlsplit
 from weakref import WeakKeyDictionary
 
@@ -37,6 +38,9 @@ def _attributes(operation, *, topic=None, group=None, namespace=None, transactio
         "messaging.system.name": "rocketmq",
         "messaging.operation.name": operation,
         "messaging.operation.type": operation,
+        # Legacy ONS conventions used by older topology processors.
+        "messaging.system": "rocketmq",
+        "messaging.operation": "publish" if operation == "send" else operation,
     }
     if topic:
         attributes["messaging.destination.name"] = topic
@@ -68,7 +72,12 @@ def _broker_attributes(client):
     if port is None:
         secure = endpoint.scheme == "https" if endpoint.scheme else getattr(client, "is_https", False)
         port = 443 if secure else 80
-    return {"server.address": address, "server.port": port}
+    return {
+        "server.address": address,
+        "server.port": port,
+        "net.peer.name": address,
+        "net.peer.port": port,
+    }
 
 
 def _record_endpoint(record):
@@ -171,6 +180,20 @@ def _receive(tracer, mq_error, transactional, wrapped, instance, args, kwargs):
     if not is_instrumentation_enabled():
         return wrapped(*args, **kwargs)
 
+    # Defer span creation until we know whether the poll returned a message.
+    start = time_ns()
+    try:
+        records = wrapped(*args, **kwargs)
+    except Exception as error:
+        if not (isinstance(error, mq_error) and error.type == "MessageNotExist"):
+            _record_receive(tracer, instance, transactional, start, error=error)
+        raise
+    if records:
+        _record_receive(tracer, instance, transactional, start, records=records)
+    return records
+
+
+def _record_receive(tracer, instance, transactional, start, *, records=(), error=None):
     topic = instance.topic_name
     attributes = _attributes(
         "receive",
@@ -184,20 +207,16 @@ def _receive(tracer, mq_error, transactional, wrapped, instance, args, kwargs):
     with tracer.start_as_current_span(
         f"receive {topic}",
         kind=trace.SpanKind.CLIENT,
+        start_time=start,
         attributes=attributes,
         record_exception=False,
         set_status_on_exception=False,
     ) as span:
-        try:
-            records = wrapped(*args, **kwargs)
-        except Exception as error:
-            if isinstance(error, mq_error) and error.type == "MessageNotExist":
-                span.set_attribute("messaging.batch.message_count", 0)
-            else:
-                span.set_attribute("error.type", type(error).__name__)
-                span.set_status(trace.StatusCode.ERROR)
-                span.record_exception(error)
-            raise
+        if error is not None:
+            span.set_attribute("error.type", type(error).__name__)
+            span.set_status(trace.StatusCode.ERROR)
+            span.record_exception(error)
+            return
 
         # A process span can be sampled even when the receive span was dropped.
         if endpoint:
@@ -221,7 +240,6 @@ def _receive(tracer, mq_error, transactional, wrapped, instance, args, kwargs):
                     if record.message_tag:
                         link_attributes[_MESSAGE_TAG] = record.message_tag
                     span.add_link(source, link_attributes)
-        return records
 
 
 class AliyunMqHttpInstrumentor(BaseInstrumentor):
