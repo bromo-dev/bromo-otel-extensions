@@ -12,6 +12,7 @@ Status of each part per language:
 | [Log record fields](#2-log-fields) | through the agent's MDC | yes (`bromo_logfields`) |
 | [Trace header filter by host](#3-trace-header-filter-by-host) | yes | yes (`bromo_hostfilter`) |
 | [Apply deployment service-name prefixes](#4-apply-deployment-service-name-prefixes) | yes | yes (opt-in automatic startup) |
+| [Java messaging](#5-java-messaging) | ONS and RocketMQ | separate HTTP SDK instrumentation |
 
 ## 1. The `xrequestid` propagator
 
@@ -108,6 +109,18 @@ prefix, a missing or unknown detected name, or a name already carrying the same 
 Python automatic startup uses `OTEL_SERVICE_NAME_PREFIX`, with the base name chosen from
 `OTEL_SERVICE_NAME`, `SERVICE_NAME` or `service.name` in `OTEL_RESOURCE_ATTRIBUTES`, in that order.
 It applies the prefix before SDK initialization and preserves an already-prefixed name.
+
+## 5. Java messaging
+
+- ONS producers inject the configured propagators into the SDK's outgoing message properties.
+  The original application message retains its own user properties.
+- A single-message push callback or transaction check extracts its parent from the message.
+  Each attempt gets a new span. The previous context is restored on return and on failure.
+  A batch callback for multiple messages links to their valid contexts without choosing one as the parent.
+- A non-empty pull or a failed poll produces a receive span. Processing after the poll has no automatic scope.
+- The native RocketMQ 5.x instrumentation owns propagation and span creation. The extension adds
+  `server.address` and `server.port` when the SDK returns an unambiguous endpoint.
+- No message payloads, credentials or arbitrary message properties are copied into span attributes.
 
 ## Naming
 

@@ -1,1 +1,2 @@
 dev.bromo.otel.hostfilter.HostFilteringInstrumenterCustomizerProvider
+dev.bromo.otel.messaging.RocketMqBroker

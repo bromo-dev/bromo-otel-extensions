@@ -10,6 +10,7 @@ The agent itself is not modified: the extension loads through the agent's offici
 | `dev.bromo.otel.requestid` | the `xrequestid` propagator | `ConfigurablePropagatorProvider` |
 | `dev.bromo.otel.hostfilter` | trace headers kept off configured hosts | `AutoConfigurationCustomizerProvider`, `InstrumenterCustomizerProvider` |
 | `dev.bromo.otel.servicename` | prefix the service name detected by the agent | `AutoConfigurationCustomizerProvider` |
+| `dev.bromo.otel.messaging` | ONS tracing and RocketMQ 5.x endpoints | `InstrumentationModule`, `InstrumenterCustomizerProvider` |
 
 ## Use it
 
@@ -31,6 +32,23 @@ variables. Propagation works without any backend: set `OTEL_TRACES_EXPORTER`, `O
   `baggage.request_id`. Map that to `request_id` in the log format, e.g. Logback `%X{baggage.request_id}`.
 - Use the OpenTelemetry agent, or a distribution of it that loads extensions. Some vendors' own agents do not load
   extensions; vendors that accept OTLP take this agent's data directly.
+
+## Java messaging
+
+The agent loads the extension with the same settings shown above. Neither client is bundled in the extension.
+
+| Client tested | Behaviour |
+|---|---|
+| Alibaba Cloud ONS for RocketMQ 4.x (`ons-client:1.8.8.8.Final`) | Traces synchronous, asynchronous, one-way, delayed, ordered and transactional sends, transaction checks, push callbacks, batches and polling. |
+| Apache RocketMQ (`rocketmq-client-java:5.0.7`) | Adds the routed endpoint from the send receipt or received message to the agent's existing spans. Requires the agent's RocketMQ 5.x instrumentation. |
+
+ONS uses the `dev.bromo.aliyun-ons` scope. To disable that module, set
+`OTEL_INSTRUMENTATION_BROMO_ALIYUN_ONS_ENABLED=false`. The HTTP host filter applies only to HTTP.
+Use `tracecontext,xrequestid` on both sides to carry the trace and request ID. Multi-message batches
+and polls use span links. See [the messaging contract](../SPEC.md#5-java-messaging).
+
+The endpoint can identify a proxy in managed deployments. Missing or ambiguous routes leave the address
+unset. A failed send may have no receipt. Check the exported span before relying on a backend's topology view.
 
 ## Keep trace headers off partner calls
 
@@ -89,7 +107,8 @@ OpenTelemetry classes are the agent's.
 
 `mvn verify` runs the unit tests, which read the shared cases in [`../testdata`](../testdata), then the integration
 tests ([`AgentIT`](src/test/java/dev/bromo/otel/AgentIT.java)): a JVM with the real agent and the packaged jar
-attached, making HTTP calls to a local server.
+attached, making HTTP calls to a local server. [OnsIT](src/test/java/dev/bromo/otel/messaging/OnsIT.java)
+runs the ONS SDK with an in-memory transport and no broker.
 
 On Java 8 itself, after `mvn verify` ([`src/smoke`](src/smoke)):
 
@@ -102,6 +121,6 @@ The jar is `target/bromo-otel-java-extension-<version>.jar`. CI builds it on eve
 
 ## Agent versions
 
-The host filter uses the agent's instrumenter customizer, an incubating API. Before using another agent version,
+The host filter and RocketMQ enrichment use the agent's instrumenter customizer, an incubating API. Before using another agent version,
 set `opentelemetry-javaagent.version` in [`pom.xml`](pom.xml) to it and run `mvn verify`: the integration tests
 attach that agent.

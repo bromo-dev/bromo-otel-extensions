@@ -71,7 +71,7 @@
     <dependencyManagement>
         <dependencies>
             <!-- The agent's own versions: the stable instrumentation BOM of that release, which imports the matching
-                 OpenTelemetry API and SDK. Stable artifacts only; the one alpha artifact is versioned below. -->
+                 OpenTelemetry API and SDK. Stable artifacts only; alpha agent APIs are versioned below. -->
             <dependency>
                 <groupId>io.opentelemetry.instrumentation</groupId>
                 <artifactId>opentelemetry-instrumentation-bom</artifactId>
@@ -102,7 +102,7 @@
             <artifactId>opentelemetry-instrumentation-api</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- The only alpha artifact, published only with the -alpha suffix: InstrumenterCustomizerProvider, which the
+        <!-- An alpha artifact, published only with the -alpha suffix: InstrumenterCustomizerProvider, which the
              host filter needs to see each HTTP call's target. Provided by the agent at run time, so its version must be
              the agent's: the integration tests check it with that agent. -->
         <dependency>
@@ -112,6 +112,31 @@
             <scope>provided</scope>
         </dependency>
 
+        <dependency>
+            <groupId>io.opentelemetry.javaagent</groupId>
+            <artifactId>opentelemetry-javaagent-extension-api</artifactId>
+            <version>${opentelemetry-javaagent.version}-alpha</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Only injected helpers reference the service's ONS SDK. Never bundle it. -->
+        <dependency>
+            <groupId>com.aliyun.openservices</groupId>
+            <artifactId>ons-client</artifactId>
+            <version>1.8.8.8.Final</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-client-java</artifactId>
+            <version>5.0.7</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
         <dependency>
             <groupId>io.opentelemetry</groupId>
             <artifactId>opentelemetry-sdk-extension-autoconfigure</artifactId>
@@ -272,6 +297,7 @@
                          the test would see its own copy instead of the one the agent loaded. -->
                     <classesDirectory>${project.build.directory}/test-classes</classesDirectory>
                     <classpathDependencyExcludes>
+                        <exclude>io.opentelemetry.javaagent:opentelemetry-javaagent-extension-api</exclude>
                         <exclude>io.opentelemetry:opentelemetry-sdk-extension-autoconfigure</exclude>
                         <exclude>io.opentelemetry:opentelemetry-sdk-extension-autoconfigure-spi</exclude>
                         <exclude>io.opentelemetry.instrumentation:opentelemetry-instrumentation-api</exclude>
