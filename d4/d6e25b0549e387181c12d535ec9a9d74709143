@@ -1,0 +1,27 @@
+python/tests/test_aliyun_mq_http.py
+  s_143e8747e8b680::t_78d8241de7e393 6,8,10,120,153-197
+  s_143e8747e8b680::t_98262e9acf347a 4-5,7,133-139,198-212
+  s_143e8747e8b680::t_42a9d307e94ec8 213-214
+python/src/bromo_otel/aliyun_mq_http.py
+  s_143e8747e8b680::t_c63c8d4a246496 9,11,29-32,58,61-62,66-79,98,182-183,202-209
+python/README.md
+  s_143e8747e8b680::t_2d6c918c265748 58-64
+SPEC.md
+  s_143e8747e8b680::t_094abec1846368 125-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d4d6e25b0549e387181c12d535ec9a9d74709143",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
