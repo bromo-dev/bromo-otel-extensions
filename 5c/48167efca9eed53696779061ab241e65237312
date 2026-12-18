@@ -1,0 +1,34 @@
+java/src/main/resources/META-INF/services/io.opentelemetry.javaagent.extension.instrumentation.InstrumentationModule
+  h_ee762671fd8630 1
+java/src/main/resources/META-INF/services/io.opentelemetry.instrumentation.api.incubator.instrumenter.InstrumenterCustomizerProvider
+  h_ee762671fd8630 2
+java/src/test/java/dev/bromo/otel/messaging/OnsIT.java
+  h_ee762671fd8630 1-232
+SPEC.md
+  h_ee762671fd8630 15,113-123
+  h_ee762671fd8630 124
+java/src/main/java/dev/bromo/otel/messaging/OnsInstrumentationModule.java
+  h_ee762671fd8630 1-159
+java/README.md
+  h_ee762671fd8630 13,36-52,110-111,124
+java/src/test/java/dev/bromo/otel/messaging/RocketMqBrokerTest.java
+  h_ee762671fd8630 1-73
+java/pom.xml
+  h_ee762671fd8630 74,105,116-139,300
+  h_ee762671fd8630 115
+java/src/main/java/dev/bromo/otel/messaging/OnsTrace.java
+  h_ee762671fd8630 1-223
+java/src/main/java/dev/bromo/otel/messaging/RocketMqBroker.java
+  h_ee762671fd8630 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c48167efca9eed53696779061ab241e65237312",
+  "prompts": {},
+  "humans": {
+    "h_ee762671fd8630": {
+      "author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
