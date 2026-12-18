@@ -18,25 +18,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: ["17", "21", "25"]
+        java: ["8", "17", "21", "25"]
     defaults:
       run:
         working-directory: java
     steps:
       - uses: actions/checkout@v7
-      # Java 8 as well: after the build, the extension runs on it with the agent attached.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: |
-            8
-            ${{ matrix.java }}
+          java-version: ${{ matrix.java }}
           cache: maven
-      # Unit tests, then the integration tests with the real OpenTelemetry agent attached.
-      - run: mvn -B -ntp verify
-      - name: Java 8 smoke test
-        if: matrix.java == '17'
-        run: JAVA8_HOME="$JAVA_HOME_8_X64" src/smoke/java8-smoke.sh
+      # JUnit 6 requires Java 17. Build with JDK 8 and run the standalone agent tests there.
+      - name: Build and test on JDK 8
+        if: matrix.java == '8'
+        run: |
+          mvn -B -ntp -Dmaven.test.skip=true pre-integration-test
+          JAVA8_HOME="$JAVA_HOME" src/smoke/java8-smoke.sh
+      - name: Run unit and integration tests
+        if: matrix.java != '8'
+        run: mvn -B -ntp verify
       - name: Upload the extension jar
         if: matrix.java == '17'
         uses: actions/upload-artifact@v7

@@ -250,6 +250,13 @@
                                     <version>${opentelemetry-javaagent.version}</version>
                                     <destFileName>opentelemetry-javaagent.jar</destFileName>
                                 </artifactItem>
+                                <!-- Keep ONS off the class path of the original Java 8 smoke application. -->
+                                <artifactItem>
+                                    <groupId>com.aliyun.openservices</groupId>
+                                    <artifactId>ons-client</artifactId>
+                                    <outputDirectory>${project.build.directory}/ons-smoke-lib</outputDirectory>
+                                    <destFileName>ons-client.jar</destFileName>
+                                </artifactItem>
                                 <!-- The OpenTelemetry API for src/smoke/java8-smoke.sh: the program's own, which the agent
                                      bridges, as in a service. -->
                                 <artifactItem>

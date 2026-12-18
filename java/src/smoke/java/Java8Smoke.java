@@ -40,6 +40,7 @@ public final class Java8Smoke {
     }
 
     private static void run() throws Exception {
+        check("Java 8 runtime", "1.8".equals(System.getProperty("java.specification.version")));
         HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
         server.createContext("/", exchange -> {
             Map<String, String> headers = new HashMap<>();

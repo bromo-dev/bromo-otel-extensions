@@ -98,23 +98,28 @@ An empty prefix leaves detected names unchanged.
 
 ## Build
 
+CI tests JDK 8, 17, 21 and 25 independently. On JDK 17 or later, run the full JUnit 6 suite:
+
 ```shell
 mvn verify
 ```
-
-Needs JDK 17 or later to build; the jar runs on Java 8 and later. It has no dependencies of its own: the
-OpenTelemetry classes are the agent's.
 
 `mvn verify` runs the unit tests, which read the shared cases in [`../testdata`](../testdata), then the integration
 tests ([`AgentIT`](src/test/java/dev/bromo/otel/AgentIT.java)): a JVM with the real agent and the packaged jar
 attached, making HTTP calls to a local server. [OnsIT](src/test/java/dev/bromo/otel/messaging/OnsIT.java)
 runs the ONS SDK with an in-memory transport and no broker.
 
-On Java 8 itself, after `mvn verify` ([`src/smoke`](src/smoke)):
+On JDK 8, build the extension and run the standalone [agent tests](src/smoke). JUnit 6 requires JDK 17.
 
 ```shell
-JAVA8_HOME=/path/to/jdk8 src/smoke/java8-smoke.sh
+export JAVA_HOME=/path/to/jdk8
+mvn -Dmaven.test.skip=true pre-integration-test
+JAVA8_HOME="$JAVA_HOME" src/smoke/java8-smoke.sh
 ```
+
+The script uses the compiler and runtime in `JAVA8_HOME`. It checks HTTP propagation without ONS, then runs
+an ONS consumer and producer with an in-memory transport and no application-side OpenTelemetry API.
+The ONS check verifies context propagation and cleanup between messages.
 
 The jar is `target/bromo-otel-java-extension-<version>.jar`. CI builds it on every change to `main` (the
 `bromo-otel-java-extension` artifact of the `java` workflow); a tag `java/vX.Y.Z` publishes it as a GitHub release.
