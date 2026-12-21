@@ -13,6 +13,7 @@ Status of each part per language:
 | [Trace header filter by host](#3-trace-header-filter-by-host) | yes | yes (`bromo_hostfilter`) |
 | [Apply deployment service-name prefixes](#4-apply-deployment-service-name-prefixes) | yes | yes (opt-in automatic startup) |
 | [Java messaging](#5-java-messaging) | ONS and RocketMQ | separate HTTP SDK instrumentation |
+| [Prometheus metrics](#7-prometheus-metrics) | opt-in Actuator registry | no |
 
 ## 1. The `xrequestid` propagator
 
@@ -136,6 +137,16 @@ It applies the prefix before SDK initialization and preserves an already-prefixe
   poll was not sampled. This applies to ordinary, ordered and transaction half messages.
   Do not propagate the endpoint in message properties or retain messages after the caller releases them.
 - When the endpoint is unavailable, omit its attributes and preserve message processing.
+
+## 7. Prometheus metrics
+
+The Java extension accepts `BROMO_PROMETHEUS_ENABLED` (system property `bromo.prometheus.enabled`),
+defaulting to false. This switch is an exception to the naming convention below. When enabled, use a
+nonempty snapshot from the Actuator endpoint in place of the agent's original metric batch. Read the
+endpoint's simpleclient `CollectorRegistry` or Spring Boot 4's `PrometheusRegistry` from the application.
+Preserve resource attributes, sample names and labels. Use cumulative monotonic sums for counters,
+histogram buckets and counts, and gauges for other samples. Fall back to the original batch on missing,
+empty, oversized or failed collection. Reevaluate on each export. Preserve traces and logs.
 
 ## Naming
 

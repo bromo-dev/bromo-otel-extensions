@@ -1,1 +1,3 @@
 dev.bromo.otel.messaging.OnsInstrumentationModule
+dev.bromo.otel.prometheus.PrometheusModule$Simpleclient
+dev.bromo.otel.prometheus.PrometheusModule$Boot4
