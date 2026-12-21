@@ -22,19 +22,10 @@ import java.util.logging.Logger;
 /** Switch the input to the configured exporter, keeping its resource, authentication and lifecycle. */
 public final class PrometheusCustomizer implements AutoConfigurationCustomizerProvider {
     private static final Logger LOG = Logger.getLogger(PrometheusCustomizer.class.getName());
-    private static volatile Source application = new Source(null, null);
+    private static volatile WeakReference<ClassLoader> application = new WeakReference<>(null);
 
-    static void observe(ClassLoader loader, String bridge) {
-        application = new Source(loader, bridge);
-    }
-
-    private static final class Source extends WeakReference<ClassLoader> {
-        final String bridge;
-
-        Source(ClassLoader loader, String bridge) {
-            super(loader);
-            this.bridge = bridge;
-        }
+    static void observe(ClassLoader loader) {
+        application = new WeakReference<>(loader);
     }
 
     @Override public void customize(AutoConfigurationCustomizer customizer) {
@@ -53,11 +44,10 @@ public final class PrometheusCustomizer implements AutoConfigurationCustomizerPr
 
         @Override public CompletableResultCode export(Collection<MetricData> metrics) {
             Collection<MetricData> selected = metrics;
-            Source source = application;
-            ClassLoader loader = source.get();
+            ClassLoader loader = application.get();
             if (loader != null && !metrics.isEmpty()) {
                 try {
-                    Class<?> bridge = Class.forName(source.bridge, false, loader);
+                    Class<?> bridge = Class.forName(PrometheusModule.BRIDGE, false, loader);
                     PrometheusSnapshot snapshot = new PrometheusSnapshot();
                     bridge.getMethod("collect", java.lang.invoke.MethodHandle.class).invoke(null, snapshot.sink());
                     if (!snapshot.isEmpty()) selected = snapshot.metrics(metrics.iterator().next().getResource());

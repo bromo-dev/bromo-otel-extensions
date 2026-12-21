@@ -21,13 +21,11 @@ import io.prometheus.metrics.model.snapshots.StateSetSnapshot.StateSetDataPointS
 import io.prometheus.metrics.model.snapshots.SummarySnapshot.SummaryDataPointSnapshot;
 import io.prometheus.metrics.model.snapshots.UnknownSnapshot.UnknownDataPointSnapshot;
 import java.lang.invoke.MethodHandle;
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Injected only for Boot 4. Convert the application's Prometheus 1.x snapshots to classic series. */
+/** Convert the application's Prometheus 1.x snapshots to classic series. */
 public final class SnapshotRegistryBridge {
-    private static volatile WeakReference<PrometheusRegistry> registry = new WeakReference<>(null);
     private final MethodHandle sink;
     private final List<String> keys = new ArrayList<>();
     private final List<String> values = new ArrayList<>();
@@ -40,13 +38,8 @@ public final class SnapshotRegistryBridge {
         help = metric.getMetadata().getHelp();
     }
 
-    public static void attach(Object value) {
-        registry = new WeakReference<>((PrometheusRegistry) value);
-    }
-
-    public static void collect(MethodHandle sink) throws Throwable {
-        PrometheusRegistry current = registry.get();
-        if (current == null) return;
+    public static void collect(Object registry, MethodHandle sink) throws Throwable {
+        PrometheusRegistry current = (PrometheusRegistry) registry;
         for (MetricSnapshot metric : current.scrape()) {
             SnapshotRegistryBridge series = new SnapshotRegistryBridge(sink, metric);
             for (DataPointSnapshot point : metric.getDataPoints()) {

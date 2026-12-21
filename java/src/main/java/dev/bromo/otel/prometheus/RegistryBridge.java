@@ -8,22 +8,15 @@ package dev.bromo.otel.prometheus;
 import io.prometheus.client.Collector.MetricFamilySamples;
 import io.prometheus.client.CollectorRegistry;
 import java.lang.invoke.MethodHandle;
-import java.lang.ref.WeakReference;
 import java.util.Enumeration;
 
 /** Injected into the application. Only JDK types cross the agent/application class loader boundary. */
 public final class RegistryBridge {
-    private static volatile WeakReference<CollectorRegistry> registry = new WeakReference<>(null);
 
     private RegistryBridge() {}
 
-    public static void attach(Object value) {
-        registry = new WeakReference<>((CollectorRegistry) value);
-    }
-
-    public static void collect(MethodHandle accept) throws Throwable {
-        CollectorRegistry current = registry.get();
-        if (current == null) return;
+    public static void collect(Object registry, MethodHandle accept) throws Throwable {
+        CollectorRegistry current = (CollectorRegistry) registry;
         Enumeration<MetricFamilySamples> families = current.metricFamilySamples();
         while (families.hasMoreElements()) {
             MetricFamilySamples family = families.nextElement();

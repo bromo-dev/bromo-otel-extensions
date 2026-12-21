@@ -25,7 +25,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.boot.actuate.metrics.export.prometheus.PrometheusScrapeEndpoint;
+import org.springframework.beans.factory.support.DefaultSingletonBeanRegistry;
 
 class PrometheusIT {
     @TempDir Path tmp;
@@ -38,11 +38,16 @@ class PrometheusIT {
         assertThat(run(true, "absent")).extracting(Metric::getName).contains("original");
     }
 
+    @Test void removedSingletonStopsContributingEvenIfStillReferenced() throws Exception {
+        assertThat(run(true, "removed")).extracting(Metric::getName)
+                .contains("original").doesNotContain("unrelated_total");
+    }
+
     @Test void emptyRegistryKeepsAgentMetrics() throws Exception {
         assertThat(run(true, "empty")).extracting(Metric::getName).contains("original");
     }
 
-    @Test void enabledExportsOnlyTheEndpointRegistry() throws Exception {
+    @Test void enabledExportsTheMeterRegistryWithoutAnEndpoint() throws Exception {
         var metrics = run(true, "present");
         assertThat(metrics).extracting(Metric::getName).contains("orders_total", "latency_bucket", "latency_count")
                 .allMatch(name -> name.startsWith("orders_") || name.startsWith("latency_"));
@@ -51,6 +56,16 @@ class PrometheusIT {
         var point = orders.getSum().getDataPoints(0);
         assertThat(point.getAsDouble()).isEqualTo(7);
         assertThat(point.getAttributes(0).getValue().getStringValue()).isEqualTo("ok");
+    }
+
+    @Test void boot3ModernClientExportsWithoutAnEndpoint() throws Exception {
+        assertThat(run(true, "boot3-modern")).extracting(Metric::getName)
+                .contains("orders_total", "latency_bucket").doesNotContain("original");
+    }
+
+    @Test void unmanagedRegistryKeepsAgentMetrics() throws Exception {
+        assertThat(run(true, "unmanaged")).extracting(Metric::getName)
+                .contains("original").doesNotContain("unrelated_total");
     }
 
     @Test void boot4ConvertsModernSnapshotsWithoutSimpleclient() throws Exception {
@@ -103,16 +118,24 @@ class PrometheusIT {
         try {
             var cp = new ArrayList<>(List.of(location(Probe.class), "target/smoke-lib/*"));
             if (mode.startsWith("boot4")) {
-                cp.add("target/boot4-test/actuator.jar");
-                cp.add(location(org.springframework.boot.micrometer.metrics.autoconfigure.export.prometheus.PrometheusScrapeEndpoint.class));
+                cp.add("target/spring7/*");
+            } else {
+                cp.add(location(DefaultSingletonBeanRegistry.class));
+                cp.add(location(org.springframework.core.SpringVersion.class));
+                cp.add(location(org.apache.commons.logging.Log.class));
+            }
+            if (mode.startsWith("boot4")) {
                 cp.add(location(io.prometheus.metrics.model.registry.PrometheusRegistry.class));
                 cp.add(location(io.prometheus.metrics.config.PrometheusProperties.class));
-                cp.add(location(io.prometheus.metrics.expositionformats.ExpositionFormats.class));
-                cp.add(location(io.prometheus.metrics.expositionformats.PrometheusTextFormatWriter.class));
+            } else if (mode.equals("boot3-modern")) {
+                cp.add("target/boot3-modern/*");
             } else if (!mode.equals("absent")) {
                 cp.add(location(CollectorRegistry.class));
                 cp.add(location(TextFormat.class));
-                cp.add(location(PrometheusScrapeEndpoint.class));
+                cp.add(location(io.micrometer.prometheus.PrometheusMeterRegistry.class));
+                cp.add(location(io.micrometer.core.instrument.MeterRegistry.class));
+                cp.add(location(io.micrometer.common.KeyValue.class));
+                cp.add(location(io.micrometer.observation.Observation.class));
             }
             var pb = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                     "-javaagent:target/agent/opentelemetry-javaagent.jar", "-cp", String.join(File.pathSeparator, cp),
@@ -148,8 +171,10 @@ class PrometheusIT {
     }
 
     public static class Probe {
+        static final DefaultSingletonBeanRegistry beans = new DefaultSingletonBeanRegistry();
+
         public static void main(String[] args) throws Exception {
-            if (args[0].startsWith("boot4")) Boot4Fixture.install(args[0]);
+            if (args[0].startsWith("boot")) ModernFixture.install(beans, args[0]);
             else if (!args[0].equals("absent")) Fixture.install(args[0]);
             GlobalOpenTelemetry.getMeter("test").counterBuilder("original").build().add(1);
             Thread.sleep(1600);
@@ -157,14 +182,24 @@ class PrometheusIT {
     }
 
     static class Fixture {
-        static Object endpoint;
+        static final CollectorRegistry unrelated = new CollectorRegistry();
         static void install(String mode) {
-            var registry = new CollectorRegistry();
+            Counter.build("unrelated", "Unrelated").register(unrelated).inc();
+            if (mode.equals("unmanaged")) return;
+            if (mode.equals("removed")) {
+                Probe.beans.registerSingleton("gone", unrelated);
+                Probe.beans.destroySingleton("gone");
+                return;
+            }
+            var meters = new io.micrometer.prometheus.PrometheusMeterRegistry(
+                    io.micrometer.prometheus.PrometheusConfig.DEFAULT);
+            var registry = meters.getPrometheusRegistry();
             if (mode.equals("present")) {
                 Counter.build("orders", "Orders").labelNames("result").register(registry).labels("ok").inc(7);
                 Histogram.build("latency", "Latency").register(registry).observe(0.1);
             }
-            endpoint = new PrometheusScrapeEndpoint(registry);
+            Probe.beans.registerSingleton("meters", meters);
+            Probe.beans.registerSingleton("other", unrelated);
         }
     }
 }

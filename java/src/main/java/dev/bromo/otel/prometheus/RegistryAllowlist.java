@@ -9,11 +9,10 @@ import io.opentelemetry.javaagent.extension.ignore.IgnoredTypesBuilder;
 import io.opentelemetry.javaagent.extension.ignore.IgnoredTypesConfigurer;
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
 
-public final class EndpointAllowlist implements IgnoredTypesConfigurer {
+public final class RegistryAllowlist implements IgnoredTypesConfigurer {
     @Override public void configure(IgnoredTypesBuilder builder, ConfigProperties config) {
         if (config.getBoolean("bromo.prometheus.enabled", false)) {
-            builder.allowClass(PrometheusModule.LEGACY);
-            builder.allowClass(PrometheusModule.BOOT4);
+            builder.allowClass(PrometheusModule.SINGLETONS);
         }
     }
 }

@@ -15,15 +15,13 @@ import io.prometheus.metrics.model.snapshots.Labels;
 import io.prometheus.metrics.model.snapshots.Quantile;
 import io.prometheus.metrics.model.snapshots.Quantiles;
 import io.prometheus.metrics.model.snapshots.SummarySnapshot;
-import org.springframework.boot.micrometer.metrics.autoconfigure.export.prometheus.PrometheusScrapeEndpoint;
+import org.springframework.beans.factory.support.DefaultSingletonBeanRegistry;
 
-/** Runs with Boot 4's actual endpoint, with no simpleclient or Boot 3 classes on the class path. */
-final class Boot4Fixture {
-    private static PrometheusScrapeEndpoint endpoint;
-
-    static void install(String mode) {
+/** Runs without simpleclient or Actuator on the class path. */
+final class ModernFixture {
+    static void install(DefaultSingletonBeanRegistry beans, String mode) {
         PrometheusRegistry registry = new PrometheusRegistry();
-        if (mode.equals("boot4")) {
+        if (!mode.endsWith("-empty")) {
             registry.register((Collector) () -> CounterSnapshot.builder().name("orders")
                     .dataPoint(CounterSnapshot.CounterDataPointSnapshot.builder()
                             .labels(Labels.of("result", "ok")).value(7).build()).build());
@@ -39,6 +37,6 @@ final class Boot4Fixture {
                     .dataPoint(SummarySnapshot.SummaryDataPointSnapshot.builder()
                             .count(8).sum(12).quantiles(Quantiles.of(new Quantile(0.9, 3.5))).build()).build());
         }
-        endpoint = new PrometheusScrapeEndpoint(registry, null);
+        beans.registerSingleton("customName", registry);
     }
 }

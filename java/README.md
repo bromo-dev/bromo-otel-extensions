@@ -11,7 +11,7 @@ The agent itself is not modified: the extension loads through the agent's offici
 | `dev.bromo.otel.hostfilter` | trace headers kept off configured hosts | `AutoConfigurationCustomizerProvider`, `InstrumenterCustomizerProvider` |
 | `dev.bromo.otel.servicename` | prefix the service name detected by the agent | `AutoConfigurationCustomizerProvider` |
 | `dev.bromo.otel.messaging` | ONS tracing and RocketMQ 5.x endpoints | `InstrumentationModule`, `InstrumenterCustomizerProvider` |
-| `dev.bromo.otel.prometheus` | opt-in Actuator metrics over the existing exporter | `InstrumentationModule`, `AutoConfigurationCustomizerProvider` |
+| `dev.bromo.otel.prometheus` | opt-in Prometheus metrics over the existing exporter | `InstrumentationModule`, `AutoConfigurationCustomizerProvider` |
 
 ## Use it
 
@@ -36,31 +36,30 @@ variables. Propagation works without any backend: set `OTEL_TRACES_EXPORTER`, `O
 
 ## Prometheus metrics
 
-Set `BROMO_PROMETHEUS_ENABLED=true` at JVM startup to prefer the registry used by Spring Boot's
-`PrometheusScrapeEndpoint`. Leave the existing agent extension path, OTLP endpoint, headers and export
-interval in place. Keep `OTEL_METRICS_EXPORTER=otlp` for OTLP delivery. Setting it to `none` disables both
-sources. The switch is off by default.
+Set `BROMO_PROMETHEUS_ENABLED=true` at JVM startup to prefer the application's Prometheus registry.
+The switch defaults to off. Keep the existing agent extension path, OTLP endpoint, headers and export
+interval. Use `OTEL_METRICS_EXPORTER=otlp` for OTLP delivery. Setting it to `none` disables both sources.
 
-The agent snapshots the registry during its metric exports. Each batch uses one source. Until the application
-creates a supported endpoint with samples, the exporter receives its original OTel metrics. Empty snapshots,
-collection failures and snapshots over 10,000 samples also fall back for that cycle. The next export tries again.
-A delivery error follows the existing exporter's retry policy. The extension does not create another HTTP client,
-timer or service credential.
+Spring Boot 3.x and 4.x applications can keep `/actuator/prometheus` disabled. With Spring Boot metrics
+auto-configuration enabled, `micrometer-registry-prometheus` normally creates a `PrometheusMeterRegistry`
+bean. The extension reads its backing Prometheus registry directly. The dependency alone cannot supply
+metrics if no registry bean is created. The extension never requests a bean or scrapes an HTTP endpoint.
 
-The application supplies the Prometheus client. The extension JAR contains neither client. The Java agent
-2.34.0 integration tests exercise these endpoint and client combinations in isolated JVMs.
+The extension observes Spring singleton registration and removal. It prefers the registry behind a
+`PrometheusMeterRegistry`, then a native `CollectorRegistry` or `PrometheusRegistry` singleton. References
+to the same registry count once. Standalone instances outside Spring are ignored. If more than one
+distinct registry has the highest priority, the extension keeps the original OTel batch.
 
-| Spring Boot | Actuator registry | Prometheus Java client |
-|---|---|---|
-| 3.2.0 | `CollectorRegistry` | simpleclient 0.16.0 |
-| 4.0.5 | `PrometheusRegistry` | 1.4.3 |
-| 4.1.1 | `PrometheusRegistry` | 1.7.0 |
+Each export uses one source. A missing registry, an empty snapshot, a collection error or more than
+10,000 samples preserves the original OTel metrics for that cycle. The next export tries again.
+Delivery errors follow the existing exporter's retry policy. The extension adds no HTTP client, timer
+or service credentials. The application supplies its own Prometheus client.
 
-Run `mvn verify` for the 3.2 and 4.0 fixtures. Run
-`mvn verify -Dspring-boot4.version=4.1.1 -Dprometheus-model.version=1.7.0` for 3.2 and 4.1.
+`mvn verify` runs the Java agent in isolated JVMs without Actuator, using Spring Framework 6 and 7
+with simpleclient 0.16.0 and Prometheus Java 1.x. To exercise the newer Spring 7 and Prometheus pair,
+run `mvn verify -Dspring7.version=7.0.9 -Dprometheus-model.version=1.7.0`.
 
-The extension targets one application registry per JVM. Boot 4 requires the Actuator Prometheus endpoint
-bean. Unsupported constructor signatures keep the OTel source. Classic histograms export cumulative
+Classic histograms export cumulative
 `_bucket` samples with `le` labels, plus count and sum when available. Native-only histograms use the
 classic `+Inf` bucket without native bucket detail. Summary quantiles retain their `quantile` labels.
 The extension does not generate a scrape health metric (`up`).

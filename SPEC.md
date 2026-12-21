@@ -13,7 +13,7 @@ Status of each part per language:
 | [Trace header filter by host](#3-trace-header-filter-by-host) | yes | yes (`bromo_hostfilter`) |
 | [Apply deployment service-name prefixes](#4-apply-deployment-service-name-prefixes) | yes | yes (opt-in automatic startup) |
 | [Java messaging](#5-java-messaging) | ONS and RocketMQ | separate HTTP SDK instrumentation |
-| [Prometheus metrics](#7-prometheus-metrics) | opt-in Actuator registry | no |
+| [Prometheus metrics](#7-prometheus-metrics) | opt-in Spring-managed Prometheus registry | no |
 
 ## 1. The `xrequestid` propagator
 
@@ -142,8 +142,12 @@ It applies the prefix before SDK initialization and preserves an already-prefixe
 
 The Java extension accepts `BROMO_PROMETHEUS_ENABLED` (system property `bromo.prometheus.enabled`),
 defaulting to false. This switch is an exception to the naming convention below. When enabled, use a
-nonempty snapshot from the Actuator endpoint in place of the agent's original metric batch. Read the
-endpoint's simpleclient `CollectorRegistry` or Spring Boot 4's `PrometheusRegistry` from the application.
+nonempty snapshot from the application's Spring-managed Prometheus registry in place of the agent's
+original metric batch. Spring Boot 3 and 4 applications need no scrape endpoint. Prefer the native
+registry backing a `PrometheusMeterRegistry` singleton. Otherwise accept a Spring singleton of type
+`CollectorRegistry` (simpleclient) or `PrometheusRegistry` (Prometheus Java 1.x). Count references to the
+same object once and fall back if multiple distinct registries have equal priority. Ignore unmanaged
+instances and forget removed singletons.
 Preserve resource attributes, sample names and labels. Use cumulative monotonic sums for counters,
 histogram buckets and counts, and gauges for other samples. Fall back to the original batch on missing,
 empty, oversized or failed collection. Reevaluate on each export. Preserve traces and logs.
