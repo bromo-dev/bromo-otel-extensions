@@ -1,0 +1,47 @@
+SPEC.md
+  s_af0a5bdc69e7ed::t_0fffb9c23b465b 16,141-150
+java/README.md
+  s_af0a5bdc69e7ed::t_7af733994dcacc 14,37-67
+java/pom.xml
+  s_af0a5bdc69e7ed::t_2a7acdce5e7e98 58-59,123-140,171-207,310-318,379-381
+java/src/main/java/dev/bromo/otel/prometheus/EndpointAllowlist.java
+  s_af0a5bdc69e7ed::t_0e682ae809256a 1-19
+java/src/main/java/dev/bromo/otel/prometheus/PrometheusCustomizer.java
+  s_af0a5bdc69e7ed::t_4fdc3645c05c13 1-90
+java/src/main/java/dev/bromo/otel/prometheus/PrometheusModule.java
+  s_af0a5bdc69e7ed::t_40c9c00451bb42 1-94
+java/src/main/java/dev/bromo/otel/prometheus/PrometheusSnapshot.java
+  s_af0a5bdc69e7ed::t_dd3108ef504679 1-78
+java/src/main/java/dev/bromo/otel/prometheus/RegistryBridge.java
+  s_af0a5bdc69e7ed::t_f84c35eade906b 1-36
+java/src/main/java/dev/bromo/otel/prometheus/SnapshotRegistryBridge.java
+  s_af0a5bdc69e7ed::t_db883d5d0193df 1-123
+java/src/main/resources/META-INF/services/io.opentelemetry.javaagent.extension.ignore.IgnoredTypesConfigurer
+  s_af0a5bdc69e7ed::t_d9f436c01e28e7 1
+java/src/main/resources/META-INF/services/io.opentelemetry.javaagent.extension.instrumentation.InstrumentationModule
+  s_af0a5bdc69e7ed::t_0954e9239a480b 2-3
+java/src/main/resources/META-INF/services/io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider
+  s_af0a5bdc69e7ed::t_c9b1fb34dd5681 4
+java/src/test/java/dev/bromo/otel/prometheus/Boot4Fixture.java
+  s_af0a5bdc69e7ed::t_63301052935b28 1-44
+java/src/test/java/dev/bromo/otel/prometheus/PrometheusFallbackTest.java
+  s_af0a5bdc69e7ed::t_b34b4e79963355 1-78
+java/src/test/java/dev/bromo/otel/prometheus/PrometheusIT.java
+  s_af0a5bdc69e7ed::t_7f8da1b2423bfc 1-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a6a217961fe3b695a40b155944b4c5f0658f388d",
+  "prompts": {},
+  "sessions": {
+    "s_af0a5bdc69e7ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29687-738b-7be2-845e-c92f5a9c4688",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
