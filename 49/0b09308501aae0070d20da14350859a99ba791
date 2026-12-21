@@ -1,0 +1,45 @@
+SPEC.md
+  s_af0a5bdc69e7ed::t_d7dac239749c65 16,145-150
+java/README.md
+  s_af0a5bdc69e7ed::t_bd6e5fa0b588af 14,39-41,43-46,48-51,53-56,58-60,62
+java/pom.xml
+  s_af0a5bdc69e7ed::t_f08746f8712199 58,123,171,173-175,179-181,293-329
+java/src/main/java/dev/bromo/otel/prometheus/PrometheusCustomizer.java
+  s_af0a5bdc69e7ed::t_d56595f9729fa7 25,27-28,47,50
+java/src/main/java/dev/bromo/otel/prometheus/PrometheusModule.java
+  s_af0a5bdc69e7ed::t_5f97f2b16a9160 8,16,23-26,28-29,36-39,41-42,48,53,56-59,63-77
+java/src/main/java/dev/bromo/otel/prometheus/RegistryAllowlist.java
+  s_af0a5bdc69e7ed::t_4470f3799b68ce 12,15
+java/src/main/java/dev/bromo/otel/prometheus/RegistryBridge.java
+  s_af0a5bdc69e7ed::t_4b06ee0930ec19 18-19
+java/src/main/java/dev/bromo/otel/prometheus/SnapshotRegistryBridge.java
+  s_af0a5bdc69e7ed::t_a4160fbbb6ab7b 27,41-42
+java/src/main/java/dev/bromo/otel/prometheus/SpringRegistryBridge.java
+  s_af0a5bdc69e7ed::t_974247c34603c3 1-90
+java/src/main/resources/META-INF/services/io.opentelemetry.javaagent.extension.ignore.IgnoredTypesConfigurer
+  s_af0a5bdc69e7ed::t_50d294dd160dc5 1
+java/src/main/resources/META-INF/services/io.opentelemetry.javaagent.extension.instrumentation.InstrumentationModule
+  s_af0a5bdc69e7ed::t_1952bb4aedd9db 2
+java/src/test/java/dev/bromo/otel/prometheus/ModernFixture.java
+  s_af0a5bdc69e7ed::t_c107411a466e47 18,20-22,24,40
+java/src/test/java/dev/bromo/otel/prometheus/PrometheusFallbackTest.java
+  s_af0a5bdc69e7ed::t_bb08e903fe30f2 10-11,28-29,33,37-51,53-56,58-59,61-63,66,68-69,73-74,78-115
+java/src/test/java/dev/bromo/otel/prometheus/PrometheusIT.java
+  s_af0a5bdc69e7ed::t_f087add3c720c8 28,41-45,50,61-70,121-127,130-131,135-138,174-175,177,185,187-196,201-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "490b09308501aae0070d20da14350859a99ba791",
+  "prompts": {},
+  "sessions": {
+    "s_af0a5bdc69e7ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29687-738b-7be2-845e-c92f5a9c4688",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
