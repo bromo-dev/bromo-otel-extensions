@@ -138,6 +138,11 @@
             <artifactId>opentelemetry-sdk-metrics</artifactId>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-trace</artifactId>
+            <scope>provided</scope>
+        </dependency>
         <!-- Only injected helpers reference the service's ONS SDK. Never bundle it. -->
         <dependency>
             <groupId>com.aliyun.openservices</groupId>

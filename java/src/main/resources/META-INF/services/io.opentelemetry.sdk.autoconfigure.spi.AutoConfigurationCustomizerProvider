@@ -1,4 +1,5 @@
 dev.bromo.otel.VersionLogger
 dev.bromo.otel.hostfilter.HostFilteringCustomizerProvider
+dev.bromo.otel.http.HttpClientPaths
 dev.bromo.otel.servicename.ServiceNamePrefixCustomizerProvider
 dev.bromo.otel.prometheus.PrometheusCustomizer

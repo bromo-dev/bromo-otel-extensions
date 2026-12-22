@@ -9,6 +9,7 @@ The agent itself is not modified: the extension loads through the agent's offici
 |---|---|---|
 | `dev.bromo.otel.requestid` | the `xrequestid` propagator | `ConfigurablePropagatorProvider` |
 | `dev.bromo.otel.hostfilter` | trace headers kept off configured hosts | `AutoConfigurationCustomizerProvider`, `InstrumenterCustomizerProvider` |
+| `dev.bromo.otel.http` | HTTP client span grouping by path (on by default) | `AutoConfigurationCustomizerProvider`, `SpanProcessor` |
 | `dev.bromo.otel.servicename` | prefix the service name detected by the agent | `AutoConfigurationCustomizerProvider` |
 | `dev.bromo.otel.messaging` | ONS tracing and RocketMQ 5.x endpoints | `InstrumentationModule`, `InstrumenterCustomizerProvider` |
 | `dev.bromo.otel.prometheus` | opt-in Prometheus metrics over the existing exporter | `InstrumentationModule`, `AutoConfigurationCustomizerProvider` |
@@ -80,6 +81,24 @@ and polls use span links. See [the messaging contract](../SPEC.md#5-java-messagi
 
 The endpoint can identify a proxy in managed deployments. Missing or ambiguous routes leave the address
 unset. A failed send may have no receipt. Check the exported span before relying on a backend's topology view.
+
+## Group outbound HTTP spans by path
+
+Path grouping is enabled by default. Set `BROMO_OTEL_HTTP_CLIENT_PATHS_ENABLED=false` to opt out.
+This feature adds missing `url.template` and `endpoint` attributes and expands
+method-only span names. It leaves HTTP server spans, request headers and native metrics unchanged.
+
+| Request | Client span name | Path for grouping |
+|---|---|---|
+| `GET /v1/items/123?expand=true` | `GET /v1/items/{id}` | `/v1/items/{id}` |
+| `GET /v1/items/456` | `GET /v1/items/{id}` | `/v1/items/{id}` |
+| `GET /v1/items/search` | `GET /v1/items/search` | `/v1/items/search` |
+
+Review path conventions before deploying the extension. In the absence of a framework template,
+the fallback uses heuristics. Alphabetic slugs can contain personal data, and static segments with
+digits can be grouped together. Disable grouping for services with sensitive text in paths.
+The original `url.full` is unchanged. Check fresh client spans and any downstream aggregation rules
+separately. Disable the switch and restart the service to roll back.
 
 ## Keep trace headers off partner calls
 

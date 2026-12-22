@@ -152,6 +152,18 @@ Preserve resource attributes, sample names and labels. Use cumulative monotonic 
 histogram buckets and counts, and gauges for other samples. Fall back to the original batch on missing,
 empty, oversized or failed collection. Reevaluate on each export. Preserve traces and logs.
 
+## 8. Java HTTP client path grouping
+
+`BROMO_OTEL_HTTP_CLIENT_PATHS_ENABLED` (`bromo.otel.http.client.paths.enabled`) defaults to true.
+An explicit `false` leaves client spans unchanged.
+When enabled, enrich existing HTTP CLIENT spans at start using `url.template` or, if absent,
+the path from `url.full`. Discard the authority, query and fragment for grouping. Preserve template
+placeholders. Keep short alphabetic words with hyphens or underscores and API versions such as
+`v1`. Replace numeric, UUID, encoded and other unrecognized segments with `{id}`.
+Only fill missing `url.template` and `endpoint`. Change method-only names to `METHOD /path`.
+Keep the original URL and all other names. Limit grouping to 512 distinct paths per processor and
+skip paths longer than 512 characters. Keep previously admitted paths when the limit is reached.
+
 ## Naming
 
 Settings of this project use the prefix `BROMO_OTEL_` (system properties `bromo.otel.`), not `OTEL_`: that prefix
