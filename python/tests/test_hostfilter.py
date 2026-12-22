@@ -9,7 +9,9 @@ from opentelemetry import baggage, context, propagate, trace
 from opentelemetry.context import Context
 from opentelemetry.propagators.composite import CompositePropagator
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.sampling import ALWAYS_OFF
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.sdk.trace.sampling import ALWAYS_OFF, ALWAYS_ON, ParentBased
 from opentelemetry.trace import SpanKind
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
@@ -104,6 +106,43 @@ def test_a_call_under_a_span_that_is_not_recording_counts_as_one_to_an_unknown_h
     # Unknown host: trace headers without an allow list, none with one (SPEC.md §3).
     assert inject_within(SpanKind.CLIENT, PARTNER, DENY, sampler_on=False) != {}
     assert inject_within(SpanKind.CLIENT, INTERNAL, ALLOW, sampler_on=False) == {}
+
+
+@pytest.mark.parametrize("sampler", [ALWAYS_OFF, ParentBased(ALWAYS_ON)], ids=["always_off", "unsampled_parent"])
+def test_calls_that_are_not_sampled_are_filtered_by_their_host_too(monkeypatch, sampler):
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider(sampler=sampler)
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(trace, "get_tracer_provider", lambda: provider)
+    before = propagate.get_global_textmap()
+    instrumentor = HostFilterInstrumentor()
+    propagate.set_global_textmap(DELEGATE)
+    unsampled = {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00", "x-request-id": "req-1"}
+    try:
+        instrumentor.instrument(policy=DENY)
+        tracer = provider.get_tracer("test")
+        token = context.attach(propagate.extract(unsampled))
+        try:
+            partner, internal = {}, {}
+            with tracer.start_as_current_span("GET", kind=SpanKind.CLIENT, attributes=PARTNER):
+                propagate.inject(partner)
+            with tracer.start_as_current_span("GET", kind=SpanKind.CLIENT, attributes=INTERNAL):
+                propagate.inject(internal)
+            with tracer.start_as_current_span("SELECT", kind=SpanKind.CLIENT, attributes={"db.system": "x"}) as other:
+                assert not other.is_recording()
+        finally:
+            context.detach(token)
+    finally:
+        instrumentor.uninstrument()
+        propagate.set_global_textmap(before)
+
+    assert partner == {}
+    assert internal["x-request-id"] == "req-1"
+    # Recorded to know the host, but still not sampled: downstream is told so, and nothing is exported.
+    assert internal["traceparent"].startswith("00-4bf92f3577b34da6a3ce929d0e0e4736-")
+    assert internal["traceparent"].endswith("-00")
+    assert exporter.get_finished_spans() == ()
+    assert provider.sampler is sampler
 
 
 def test_extraction_is_unchanged():

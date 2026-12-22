@@ -67,7 +67,8 @@ Each log record carries:
   `OTEL_INSTRUMENTATION_LOGBACK_MDC_ADD_BAGGAGE=true` the request id as `baggage.request_id`. The log format maps
   that to `request_id`.
 - **Python**: the instrumentor `bromo_logfields` sets the three as attributes of every `logging.LogRecord`, empty
-  strings outside a request, so a format string such as `%(request_id)s` never fails.
+  strings outside a request, so a format string such as `%(request_id)s` never fails. A value the log call itself
+  passes under one of these names (`extra={"request_id": ...}`) wins.
 
 ## 3. Trace header filter by host
 
@@ -97,8 +98,10 @@ Cases: [`testdata/host-policy.json`](testdata/host-policy.json).
   instruments.
 - **Python**: the environment variables. The instrumentor `bromo_hostfilter` wraps the configured propagators and
   reads the target host from the client span the HTTP client instrumentations (requests, urllib, urllib3, httpx,
-  aiohttp-client) start before they inject. That span must be recording, as it is with the default sampler; a call
-  under a span that is not recording counts as one to an unknown host.
+  aiohttp-client) start before they inject. The decision does not depend on
+  sampling: with either list set, an HTTP client span the sampler drops is recorded without being sampled, so that its
+  host is known; it is not exported, and the headers sent still say "not sampled". A call under a span that is not
+  recording all the same (a tracer provider other than the SDK's) counts as one to an unknown host.
 
 ## 4. Apply deployment service-name prefixes
 

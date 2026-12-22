@@ -14,12 +14,19 @@ with the target in its attributes, and make it current before they inject. The f
 at inject time, reads the target host from that span: for a host that must not receive trace headers it writes nothing,
 no ``traceparent``, ``tracestate`` or ``x-request-id``. The client span is still recorded; extraction is unchanged.
 
-The host is read from the span's attributes, so the span must be recording. It is with the default sampler. A span that
-is not recording (a sampler dropped it) gives no host: the call then counts as one to an unknown host, which gets trace
-headers only without an allow list (SPEC.md §3).
+The host is read from the span's attributes, so the span must be recording. One the sampler drops is not, whether by a
+sampling ratio or because the caller's ``traceparent`` says "not sampled". So with a list set, the filter also wraps the
+tracer provider's sampler, and an HTTP client span it would drop is recorded without being sampled (``RECORD_ONLY``): it
+is not exported, and the headers sent still say "not sampled".
+
+A span that is not recording all the same (a tracer obtained before the filter was installed, a provider other than the
+SDK's) gives no host: the call then counts as one to an unknown host, which gets trace headers only without an allow
+list (SPEC.md §3).
 
 Loaded as an OpenTelemetry instrumentor (entry point ``bromo_hostfilter``), so auto-instrumentation installs it; without
-either list it changes nothing.
+either list it changes nothing. The sampler is wrapped earlier, by a hook that runs before every instrumentor (entry
+point group ``opentelemetry_pre_instrument``), because a tracer keeps the sampler its provider had when it was made.
+In code, call ``HostFilterInstrumentor().instrument()`` before the HTTP client instrumentors.
 """
 
 import logging
@@ -197,6 +204,56 @@ class HostFilteringPropagator(TextMapPropagator):
         return f"HostFilteringPropagator({self.delegate!r}, {self.policy!r})"
 
 
+class _RecordHttpClientCalls:
+    """The provider's sampler, except that an HTTP client span it drops is recorded, still not sampled."""
+
+    def __init__(self, delegate: typing.Any) -> None:
+        self.delegate = delegate
+
+    def should_sample(
+        self,
+        parent_context: typing.Optional[Context],
+        trace_id: int,
+        name: str,
+        kind: typing.Optional[SpanKind] = None,
+        attributes: typing.Any = None,
+        *args: typing.Any,
+        **kwargs: typing.Any,
+    ) -> typing.Any:
+        # The SDK is there, since its provider calls this; the package itself depends on the API only.
+        from opentelemetry.sdk.trace.sampling import Decision, SamplingResult
+
+        result = self.delegate.should_sample(parent_context, trace_id, name, kind, attributes, *args, **kwargs)
+        if result.decision is not Decision.DROP or kind is not SpanKind.CLIENT:
+            return result
+        if not any(key in (attributes or {}) for key in _METHOD_ATTRIBUTES):
+            return result
+        # A sampler that drops a span leaves its attributes out of the result.
+        return SamplingResult(Decision.RECORD_ONLY, {**attributes, **result.attributes}, result.trace_state)
+
+    def get_description(self) -> str:
+        return self.delegate.get_description()
+
+
+def _record_http_client_calls() -> None:
+    provider: typing.Any = trace.get_tracer_provider()
+    sampler = getattr(provider, "sampler", None)
+    if sampler is not None and not isinstance(sampler, _RecordHttpClientCalls):
+        provider.sampler = _RecordHttpClientCalls(sampler)
+
+
+def pre_instrument() -> None:
+    """Run by auto-instrumentation before any instrumentor, and so before any of them has its tracer."""
+    disabled = [name.strip() for name in os.environ.get("OTEL_PYTHON_DISABLED_INSTRUMENTATIONS", "").split(",")]
+    if "bromo_hostfilter" in disabled or "*" in disabled:
+        return
+    try:
+        if not HostPolicy.from_env().allows_all():
+            _record_http_client_calls()
+    except Exception:  # noqa: BLE001 - a failure here would stop all of auto-instrumentation
+        _LOG.warning("bromo-otel-python-extension: calls that are not sampled are not filtered by host", exc_info=True)
+
+
 class HostFilterInstrumentor(BaseInstrumentor):
     """Wraps the global propagator in :class:`HostFilteringPropagator` when either host list is set. Disable it like
     any instrumentation: ``OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=bromo_hostfilter``."""
@@ -211,6 +268,7 @@ class HostFilterInstrumentor(BaseInstrumentor):
         policy = kwargs.get("policy") or HostPolicy.from_env()
         if policy.allows_all():
             return
+        _record_http_client_calls()  # done by pre_instrument already under auto-instrumentation
         current = propagate.get_global_textmap()
         HostFilterInstrumentor._previous = current
         propagate.set_global_textmap(HostFilteringPropagator(current, policy))
@@ -220,3 +278,7 @@ class HostFilterInstrumentor(BaseInstrumentor):
         if HostFilterInstrumentor._previous is not None:
             propagate.set_global_textmap(HostFilterInstrumentor._previous)
             HostFilterInstrumentor._previous = None
+        provider: typing.Any = trace.get_tracer_provider()
+        sampler = getattr(provider, "sampler", None)
+        if isinstance(sampler, _RecordHttpClientCalls):
+            provider.sampler = sampler.delegate
