@@ -1,0 +1,39 @@
+java/pom.xml
+  s_143e8747e8b680::t_3d20269db04a9e 141-143
+  s_143e8747e8b680::t_41eadc4ae1da0a 139-140
+java/src/test/java/dev/bromo/otel/http/HttpClientPathsIT.java
+  s_143e8747e8b680::t_e5a0cfb6c2886d 1-28,31-38,41-44,46-70,72-94
+  s_143e8747e8b680::t_95e2bbce8126a3 29-30,39-40,45,71
+java/src/main/resources/META-INF/services/io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider
+  s_143e8747e8b680::t_3d20269db04a9e 3
+java/src/main/java/dev/bromo/otel/http/HttpClientPaths.java
+  s_143e8747e8b680::t_d3e1d7affb32f9 1-19,21-26,28-42,44-49,51-54,56-73,75-93,95-104
+  s_143e8747e8b680::t_4e7152f9a401e5 27,50,55,74,94
+  s_143e8747e8b680::t_32804ab6d658ba 20,43
+java/README.md
+  s_143e8747e8b680::t_107d8ba91c7a97 12,87-88,97,99
+  s_143e8747e8b680::t_09d09c1cbd0c65 85-86,89-96,98,100-101
+  s_143e8747e8b680::t_2748526be47a12 102
+java/src/test/java/dev/bromo/otel/http/HttpClientPathsTest.java
+  s_143e8747e8b680::t_241a42ce53b1c8 1-52,56-66,70-75
+  s_143e8747e8b680::t_c79ce795299373 53-55,67-69
+SPEC.md
+  s_143e8747e8b680::t_107d8ba91c7a97 157-158
+  s_143e8747e8b680::t_09d09c1cbd0c65 155-156,159-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f71fa92a22623fe0b684b0a960c1054cfa838ed",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
