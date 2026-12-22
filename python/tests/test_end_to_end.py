@@ -12,6 +12,8 @@ import sys
 import sysconfig
 from importlib.metadata import version
 
+import pytest
+
 SCRIPT = r"""
 import http.server, json, logging, threading
 import requests
@@ -53,7 +55,8 @@ print(json.dumps({
 """
 
 
-def test_under_opentelemetry_instrument():
+@pytest.mark.parametrize("flags", ["01", "00"], ids=["sampled", "not_sampled"])
+def test_under_opentelemetry_instrument(flags):
     scripts = sysconfig.get_path("scripts")
     env = dict(
         os.environ,
@@ -65,7 +68,7 @@ def test_under_opentelemetry_instrument():
         NO_PROXY="*",
     )
     result = subprocess.run(
-        [os.path.join(scripts, "opentelemetry-instrument"), sys.executable, "-c", SCRIPT],
+        [os.path.join(scripts, "opentelemetry-instrument"), sys.executable, "-c", SCRIPT.replace("902b7-01", f"902b7-{flags}")],
         env=env,
         capture_output=True,
         text=True,
@@ -81,6 +84,7 @@ def test_under_opentelemetry_instrument():
     assert internal["x-request-id"] == "req-e2e"
     assert internal["baggage"] == "tenant=internal"
     assert internal["traceparent"].startswith("00-4bf92f3577b34da6a3ce929d0e0e4736-")
+    assert internal["traceparent"].endswith(f"-{flags}")
     assert not {"traceparent", "tracestate", "baggage", "x-request-id"} & set(partner)
     assert out["log"]["request_id"] == "req-e2e"
     assert out["log"]["trace_id"] == "4bf92f3577b34da6a3ce929d0e0e4736"

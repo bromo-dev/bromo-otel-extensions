@@ -38,6 +38,9 @@ bromo_logfields = "bromo_otel.logfields:LogFieldsInstrumentor"
 bromo_hostfilter = "bromo_otel.hostfilter:HostFilterInstrumentor"
 bromo_aliyun_mq_http = "bromo_otel.aliyun_mq_http:AliyunMqHttpInstrumentor"
 
+[project.entry-points.opentelemetry_pre_instrument]
+bromo_hostfilter = "bromo_otel.hostfilter:pre_instrument"
+
 [dependency-groups]
 dev = [
     "pytest",

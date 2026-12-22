@@ -39,8 +39,8 @@ opentelemetry-instrument python app.py
   ```
 
   Patterns and precedence: [SPEC.md §3](https://github.com/bromo-dev/bromo-otel-extensions/blob/main/SPEC.md#3-trace-header-filter-by-host).
-  It works with the HTTP client instrumentations (requests, urllib, urllib3, httpx, aiohttp-client) and needs their
-  client span to be recording, as it is with the default sampler. Without either list it changes nothing. Off:
+  It works with the HTTP client instrumentations (requests, urllib, urllib3, httpx, aiohttp-client), whether or not the
+  call is sampled. In code, instrument it before those clients. Without either list it changes nothing. Off:
   `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=bromo_hostfilter`.
 
 The module can also be used directly:

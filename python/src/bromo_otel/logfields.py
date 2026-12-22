@@ -9,7 +9,9 @@ whether the image's sitecustomize or ``opentelemetry-instrument`` starts them. A
 ``%(request_id)s %(trace_id)s %(span_id)s``; a JSON formatter finds them as record attributes. Outside a request they
 are empty strings, so a format string never fails.
 
-It only wraps the log record factory: it changes no handler, format or level. Disable it like any instrumentation:
+It wraps the log record factory, and ``Logger.makeRecord`` for calls that pass one of the three names as ``extra``:
+``logging`` raises ``KeyError`` for an extra already on the record, so they are set after it, and the caller's value wins.
+It changes no handler, format or level. Disable it like any instrumentation:
 ``OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=bromo_logfields``.
 """
 
@@ -27,6 +29,7 @@ FIELDS = ("request_id", "trace_id", "span_id")
 
 class LogFieldsInstrumentor(BaseInstrumentor):
     _previous_factory: typing.Optional[typing.Callable[..., logging.LogRecord]] = None
+    _previous_make_record: typing.Optional[typing.Callable[..., logging.LogRecord]] = None
 
     def instrumentation_dependencies(self) -> typing.Collection[str]:
         return []
@@ -54,7 +57,25 @@ class LogFieldsInstrumentor(BaseInstrumentor):
 
         logging.setLogRecordFactory(record_factory)
 
+        previous_make_record = logging.Logger.makeRecord
+        LogFieldsInstrumentor._previous_make_record = previous_make_record
+
+        def make_record(
+            self, name, level, fn, lno, msg, args, exc_info, func=None, extra=None, sinfo=None
+        ) -> logging.LogRecord:
+            given = {key: extra[key] for key in FIELDS if key in extra} if extra else {}
+            if given:
+                extra = {key: extra[key] for key in extra if key not in given}
+            record = previous_make_record(self, name, level, fn, lno, msg, args, exc_info, func, extra, sinfo)
+            record.__dict__.update(given)
+            return record
+
+        logging.Logger.makeRecord = make_record  # type: ignore[method-assign]
+
     def _uninstrument(self, **kwargs: typing.Any) -> None:
         if LogFieldsInstrumentor._previous_factory is not None:
             logging.setLogRecordFactory(LogFieldsInstrumentor._previous_factory)
             LogFieldsInstrumentor._previous_factory = None
+        if LogFieldsInstrumentor._previous_make_record is not None:
+            logging.Logger.makeRecord = LogFieldsInstrumentor._previous_make_record  # type: ignore[method-assign]
+            LogFieldsInstrumentor._previous_make_record = None
