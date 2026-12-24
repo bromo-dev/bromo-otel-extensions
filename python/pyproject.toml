@@ -9,7 +9,7 @@ description = "OpenTelemetry Python extension: propagates x-request-id under its
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [{ name = "The bromo-dev Authors" }]
-requires-python = ">=3.14,<3.15"
+requires-python = ">=3.14,<3.16"
 dependencies = [
     "opentelemetry-api>=1.15",
     "opentelemetry-instrumentation>=0.36b0",
@@ -21,6 +21,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: System :: Monitoring",
 ]
 

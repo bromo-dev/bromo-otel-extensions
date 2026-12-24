@@ -89,7 +89,7 @@ dependency. Disable the automatic SDK hooks with `OTEL_PYTHON_DISABLED_INSTRUMEN
 When a Bromo instrumentor starts, it prints `bromo-otel-python-extension - version: <version>`
 to standard error once per interpreter.
 
-After installing this extension's wheel, use its runtime profile to prepare a Python 3.14
+After installing this extension's wheel, use its runtime profile to prepare a Python 3.14 or 3.15
 interpreter for automatic instrumentation:
 
 ```shell
@@ -132,14 +132,15 @@ name as supplied. An already-prefixed name is preserved. Load collector credenti
 
 ## Supported versions
 
-The extension and its shared base image support Python 3.14.
-For Elasticsearch on Python 3.14, use the client's
+The extension supports Python 3.14 and 3.15. Each minor version has its own runtime requirements file.
+For Elasticsearch, use the client's
 [native OpenTelemetry instrumentation](https://www.elastic.co/docs/reference/elasticsearch/clients/python/opentelemetry).
 
 ## Develop
 
 ```shell
-uv run --python 3.14 pytest     # or: pip install -e . pytest && pytest on Python 3.14
+uv run --python 3.14 pytest
+uv run --python 3.15 pytest
 ```
 
 `tests/test_end_to_end.py` runs a script under `opentelemetry-instrument` with the requests instrumentation, as a

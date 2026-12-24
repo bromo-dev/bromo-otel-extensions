@@ -5,6 +5,21 @@ import os
 import subprocess
 import sys
 from importlib.metadata import version
+from pathlib import Path
+
+
+def test_requirements_selects_current_python_profile():
+    result = subprocess.run(
+        [sys.executable, "-m", "bromo_otel.autostart", "requirements"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 0, result.stderr
+    profile = Path(result.stdout.strip())
+    assert profile.name == f"requirements-{sys.version_info.major}.{sys.version_info.minor}.txt"
+    assert "opentelemetry-distro==" in profile.read_text(encoding="utf-8")
 
 
 def test_start_initializes_default_propagators_and_prefix():
