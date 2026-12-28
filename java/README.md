@@ -9,7 +9,7 @@ The agent itself is not modified: the extension loads through the agent's offici
 |---|---|---|
 | `dev.bromo.otel.requestid` | the `xrequestid` propagator | `ConfigurablePropagatorProvider` |
 | `dev.bromo.otel.hostfilter` | trace headers kept off configured hosts | `AutoConfigurationCustomizerProvider`, `InstrumenterCustomizerProvider` |
-| `dev.bromo.otel.http` | HTTP client span grouping by path (on by default) | `AutoConfigurationCustomizerProvider`, `SpanProcessor` |
+| `dev.bromo.otel.http` | HTTP client span grouping and Spring client URI fallback | `AutoConfigurationCustomizerProvider`, `SpanProcessor`, `InstrumentationModule` |
 | `dev.bromo.otel.servicename` | prefix the service name detected by the agent | `AutoConfigurationCustomizerProvider` |
 | `dev.bromo.otel.messaging` | ONS tracing and RocketMQ 5.x endpoints | `InstrumentationModule`, `InstrumenterCustomizerProvider` |
 | `dev.bromo.otel.prometheus` | opt-in Prometheus metrics over the existing exporter | `InstrumentationModule`, `AutoConfigurationCustomizerProvider` |
@@ -82,11 +82,19 @@ and polls use span links. See [the messaging contract](../SPEC.md#5-java-messagi
 The endpoint can identify a proxy in managed deployments. Missing or ambiguous routes leave the address
 unset. A failed send may have no receipt. Check the exported span before relying on a backend's topology view.
 
-## Group outbound HTTP spans by path
+## Group outbound HTTP calls by path
 
 Path grouping is enabled by default. Set `BROMO_OTEL_HTTP_CLIENT_PATHS_ENABLED=false` to opt out.
-This feature adds missing `url.template` and `endpoint` attributes and expands
-method-only span names. It leaves HTTP server spans, request headers and native metrics unchanged.
+For HTTP client spans, the extension fills missing `url.template` and `endpoint` attributes and expands
+method-only span names. Blank values, `/*`, `unknown` and `none` count as missing.
+
+With `BROMO_PROMETHEUS_ENABLED=true`, the extension also fills missing `uri` tags in Spring's
+`DefaultClientRequestObservationConvention` using the request URI before Micrometer aggregation.
+This affects all consumers of those observations, including local Prometheus scrapes. It works with
+unsampled requests and keeps existing route templates. Custom conventions that bypass the default
+`uri` method and other HTTP libraries are outside this fallback. Set
+`OTEL_INSTRUMENTATION_BROMO_SPRING_CLIENT_PATHS_ENABLED=false` to disable only this instrumentation.
+Restart after changing settings. Previously aggregated metrics retain their original tags.
 
 | Request | Client span name | Path for grouping |
 |---|---|---|

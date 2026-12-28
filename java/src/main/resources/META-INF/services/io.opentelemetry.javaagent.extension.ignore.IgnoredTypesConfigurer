@@ -1,1 +1,2 @@
 dev.bromo.otel.prometheus.RegistryAllowlist
+dev.bromo.otel.http.SpringClientPathsModule

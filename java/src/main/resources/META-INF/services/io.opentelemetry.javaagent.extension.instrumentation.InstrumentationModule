@@ -1,2 +1,3 @@
 dev.bromo.otel.messaging.OnsInstrumentationModule
 dev.bromo.otel.prometheus.PrometheusModule
+dev.bromo.otel.http.SpringClientPathsModule
