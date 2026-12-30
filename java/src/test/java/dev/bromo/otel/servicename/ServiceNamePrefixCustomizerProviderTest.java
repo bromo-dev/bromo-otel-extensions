@@ -44,7 +44,33 @@ class ServiceNamePrefixCustomizerProviderTest {
         }
     }
 
+    @Test
+    void deploymentNameOverridesDetectionWithOrWithoutPrefix() {
+        Resource original = Resource.create(Attributes.of(SERVICE_NAME, "orders"));
+        assertThat(apply(original, Map.of("service.name", " payments "))
+                .getAttribute(SERVICE_NAME)).isEqualTo("payments");
+        assertThat(apply(original, Map.of(PREFIX, "example", "service.name", "payments"))
+                .getAttribute(SERVICE_NAME)).isEqualTo("example-payments");
+        assertThat(apply(original, Map.of(PREFIX, "example", "service.name", "example-payments"))
+                .getAttribute(SERVICE_NAME)).isEqualTo("example-payments");
+        assertThat(apply(original, Map.of(PREFIX, "example", "service.name", "  "))
+                .getAttribute(SERVICE_NAME)).isEqualTo("example-orders");
+        assertThat(apply(Resource.empty(), Map.of(PREFIX, "example", "service.name", "payments"))
+                .getAttribute(SERVICE_NAME)).isEqualTo("example-payments");
+    }
+
+    @Test
+    void explicitOtelNamesOverrideDeploymentNameAndPrefix() {
+        Resource original = Resource.create(Attributes.of(SERVICE_NAME, "orders"));
+        assertThat(apply(original, Map.of(PREFIX, "example", "otel.service.name", "orders",
+                "service.name", "payments")))
+                .isSameAs(original);
+        assertThat(apply(original, Map.of(PREFIX, "example", "otel.resource.attributes", "service.name=orders",
+                "service.name", "payments"))).isSameAs(original);
+    }
+
     private static Resource apply(Resource resource, Map<String, String> config) {
-        return ServiceNamePrefixCustomizerProvider.applyPrefix(resource, DefaultConfigProperties.createFromMap(config));
+        return ServiceNamePrefixCustomizerProvider.applyServiceName(
+                resource, DefaultConfigProperties.createFromMap(config));
     }
 }

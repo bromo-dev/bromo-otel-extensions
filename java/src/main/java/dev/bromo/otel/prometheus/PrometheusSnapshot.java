@@ -5,6 +5,8 @@
 
 package dev.bromo.otel.prometheus;
 
+import dev.bromo.otel.Constants.Instrumentation;
+import dev.bromo.otel.Constants.Metrics;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.common.AttributesBuilder;
 import io.opentelemetry.sdk.common.InstrumentationScopeInfo;
@@ -27,11 +29,11 @@ import java.util.concurrent.TimeUnit;
 
 /** Keep classic Prometheus series names and buckets rather than synthesizing different histogram boundaries. */
 final class PrometheusSnapshot {
-    private static final InstrumentationScopeInfo SCOPE = InstrumentationScopeInfo.create("dev.bromo.prometheus");
+    private static final InstrumentationScopeInfo SCOPE = InstrumentationScopeInfo.create(Metrics.SCOPE);
     private static final MethodHandle ADD;
     static {
         try {
-            ADD = MethodHandles.lookup().findVirtual(PrometheusSnapshot.class, "add", MethodType.methodType(
+            ADD = MethodHandles.lookup().findVirtual(PrometheusSnapshot.class, Instrumentation.ADD, MethodType.methodType(
                     void.class, String.class, String.class, String.class, List.class, List.class, double.class));
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
@@ -46,7 +48,7 @@ final class PrometheusSnapshot {
     boolean isEmpty() { return series.isEmpty(); }
 
     private void add(String name, String type, String help, List<String> keys, List<String> values, double value) {
-        if (++count > 10000) throw new IllegalStateException("Prometheus sample limit exceeded");
+        if (++count > Metrics.MAX_SAMPLES) throw new IllegalStateException("Prometheus sample limit exceeded");
         AttributesBuilder labels = Attributes.builder();
         for (int i = 0; i < keys.size(); i++) labels.put(keys.get(i), values.get(i));
         Series metric = series.computeIfAbsent(name, n -> new Series(n, type, help));
@@ -70,9 +72,10 @@ final class PrometheusSnapshot {
 
         Series(String name, String type, String help) {
             this.help = help == null ? "" : help;
-            this.counter = ("COUNTER".equals(type) && !name.endsWith("_created"))
-                    || ("HISTOGRAM".equals(type) && name.endsWith("_bucket"))
-                    || (("HISTOGRAM".equals(type) || "SUMMARY".equals(type)) && name.endsWith("_count"));
+            this.counter = (Metrics.COUNTER.equals(type) && !name.endsWith(Metrics.CREATED_SUFFIX))
+                    || (Metrics.HISTOGRAM.equals(type) && name.endsWith(Metrics.BUCKET_SUFFIX))
+                    || ((Metrics.HISTOGRAM.equals(type) || Metrics.SUMMARY.equals(type))
+                            && name.endsWith(Metrics.COUNT_SUFFIX));
         }
     }
 }

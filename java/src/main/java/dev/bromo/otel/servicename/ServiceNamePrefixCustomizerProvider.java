@@ -5,6 +5,7 @@
 
 package dev.bromo.otel.servicename;
 
+import dev.bromo.otel.Constants.Config;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizer;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider;
@@ -13,39 +14,43 @@ import io.opentelemetry.sdk.resources.Resource;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Prefixes the service name detected by the agent when the deployment opts in. */
+/** Applies deployment service names and prefixes while preserving explicit OpenTelemetry names. */
 public final class ServiceNamePrefixCustomizerProvider implements AutoConfigurationCustomizerProvider {
 
     private static final Logger LOG = Logger.getLogger(ServiceNamePrefixCustomizerProvider.class.getName());
-    private static final AttributeKey<String> SERVICE_NAME = AttributeKey.stringKey("service.name");
+    private static final AttributeKey<String> SERVICE_NAME = AttributeKey.stringKey(Config.SERVICE_NAME);
 
     @Override
     public void customize(AutoConfigurationCustomizer customizer) {
         customizer.addResourceCustomizer((resource, config) -> {
-            Resource result = applyPrefix(resource, config);
+            Resource result = applyServiceName(resource, config);
             LOG.log(Level.INFO, "bromo-otel-java-extension - service.name: {0}", result.getAttribute(SERVICE_NAME));
             return result;
         });
     }
 
-    static Resource applyPrefix(Resource resource, ConfigProperties config) {
-        String prefix = config.getString("otel.service.name.prefix", "").trim();
-        if (prefix.isEmpty()
-                || !config.getString("otel.service.name", "").trim().isEmpty()
-                || config.getMap("otel.resource.attributes").containsKey(SERVICE_NAME.getKey())) {
+    static Resource applyServiceName(Resource resource, ConfigProperties config) {
+        if (!config.getString(Config.OTEL_SERVICE_NAME, "").trim().isEmpty()
+                || config.getMap(Config.RESOURCE_ATTRIBUTES).containsKey(SERVICE_NAME.getKey())) {
             return resource;
         }
 
-        String name = resource.getAttribute(SERVICE_NAME);
-        String qualifiedPrefix = prefix + "-";
-        if (name == null
-                || name.trim().isEmpty()
-                || name.equals("unknown_service")
-                || name.startsWith("unknown_service:")
-                || name.startsWith(qualifiedPrefix)) {
+        String detected = resource.getAttribute(SERVICE_NAME);
+        String name = config.getString(Config.SERVICE_NAME, "").trim();
+        if (name.isEmpty()) {
+            name = detected;
+        }
+        if (name == null || name.trim().isEmpty()) {
             return resource;
         }
 
-        return resource.toBuilder().put(SERVICE_NAME, qualifiedPrefix + name).build();
+        String prefix = config.getString(Config.SERVICE_NAME_PREFIX, "").trim();
+        if (!prefix.isEmpty()
+                && !name.equals(Config.UNKNOWN_SERVICE)
+                && !name.startsWith(Config.UNKNOWN_SERVICE_PREFIX)
+                && !name.startsWith(prefix + Config.PREFIX_SEPARATOR)) {
+            name = prefix + Config.PREFIX_SEPARATOR + name;
+        }
+        return name.equals(detected) ? resource : resource.toBuilder().put(SERVICE_NAME, name).build();
     }
 }

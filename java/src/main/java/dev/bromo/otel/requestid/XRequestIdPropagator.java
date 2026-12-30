@@ -5,6 +5,7 @@
 
 package dev.bromo.otel.requestid;
 
+import dev.bromo.otel.Constants.RequestId;
 import io.opentelemetry.api.baggage.Baggage;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanContext;
@@ -36,21 +37,15 @@ import java.util.regex.Pattern;
  */
 public final class XRequestIdPropagator implements TextMapPropagator {
 
-    /** The header, identical on every channel; lower case, as gRPC metadata and message properties need. */
-    public static final String HEADER = "x-request-id";
-
-    /** The baggage entry holding the request id in process. */
-    public static final String BAGGAGE_KEY = "request_id";
-
     /** What a received request id may be: safe in a header, a log line and a message property. */
-    private static final Pattern VALID = Pattern.compile("[A-Za-z0-9._-]{1,128}");
+    private static final Pattern VALID = Pattern.compile(RequestId.VALID_PATTERN);
 
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final char[] HEX = "0123456789abcdef".toCharArray();
+    private static final char[] HEX = RequestId.HEX_DIGITS.toCharArray();
 
     @Override
     public Collection<String> fields() {
-        return Collections.singletonList(HEADER);
+        return Collections.singletonList(RequestId.HEADER);
     }
 
     @Override
@@ -59,9 +54,9 @@ public final class XRequestIdPropagator implements TextMapPropagator {
             return;
         }
         try {
-            String requestId = Baggage.fromContext(context).getEntryValue(BAGGAGE_KEY);
+            String requestId = Baggage.fromContext(context).getEntryValue(RequestId.BAGGAGE_KEY);
             if (requestId != null) {
-                setter.set(carrier, HEADER, requestId);
+                setter.set(carrier, RequestId.HEADER, requestId);
             }
         } catch (RuntimeException e) {
             // Never let a failure here stop the other propagators.
@@ -77,12 +72,12 @@ public final class XRequestIdPropagator implements TextMapPropagator {
             return context;
         }
         try {
-            String requestId = valid(getter.get(carrier, HEADER));
+            String requestId = valid(getter.get(carrier, RequestId.HEADER));
             if (requestId == null) {
                 requestId = fallback(context);
             }
             return Baggage.fromContext(context).toBuilder()
-                    .put(BAGGAGE_KEY, requestId)
+                    .put(RequestId.BAGGAGE_KEY, requestId)
                     .build()
                     .storeInContext(context);
         } catch (RuntimeException e) {
@@ -115,14 +110,14 @@ public final class XRequestIdPropagator implements TextMapPropagator {
     }
 
     static String newRequestId() {
-        byte[] bytes = new byte[16];
+        byte[] bytes = new byte[RequestId.BYTE_COUNT];
         do {
             RANDOM.nextBytes(bytes);
         } while (allZero(bytes));
-        char[] chars = new char[32];
+        char[] chars = new char[bytes.length * RequestId.HEX_DIGITS_PER_BYTE];
         for (int i = 0; i < bytes.length; i++) {
-            chars[i * 2] = HEX[(bytes[i] >> 4) & 0xf];
-            chars[i * 2 + 1] = HEX[bytes[i] & 0xf];
+            chars[i * RequestId.HEX_DIGITS_PER_BYTE] = HEX[(bytes[i] >> RequestId.NIBBLE_BITS) & RequestId.NIBBLE_MASK];
+            chars[i * RequestId.HEX_DIGITS_PER_BYTE + 1] = HEX[bytes[i] & RequestId.NIBBLE_MASK];
         }
         return new String(chars);
     }

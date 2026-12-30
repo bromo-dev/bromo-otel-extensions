@@ -10,6 +10,9 @@ import static net.bytebuddy.matcher.ElementMatchers.returns;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
+import dev.bromo.otel.Constants.Config;
+import dev.bromo.otel.Constants.Http;
+import dev.bromo.otel.Constants.Instrumentation;
 import io.opentelemetry.javaagent.extension.ignore.IgnoredTypesBuilder;
 import io.opentelemetry.javaagent.extension.ignore.IgnoredTypesConfigurer;
 import io.opentelemetry.javaagent.extension.instrumentation.InstrumentationModule;
@@ -26,20 +29,18 @@ import net.bytebuddy.matcher.ElementMatcher;
 
 /** Supply missing Spring client URI tags before Micrometer aggregates requests. */
 public final class SpringClientPathsModule extends InstrumentationModule implements IgnoredTypesConfigurer {
-    private static final String PACKAGE = "org.springframework.http.client.observation.";
-    private static final String CONVENTION = PACKAGE + "DefaultClientRequestObservationConvention";
 
     public SpringClientPathsModule() {
-        super("bromo-spring-client-paths");
+        super(Instrumentation.SPRING_PATHS_MODULE);
     }
 
     @Override public boolean defaultEnabled(ConfigProperties config) {
-        return config.getBoolean("bromo.prometheus.enabled", false)
-                && config.getBoolean("bromo.otel.http.client.paths.enabled", true);
+        return config.getBoolean(Config.PROMETHEUS_ENABLED, Config.PROMETHEUS_DEFAULT)
+                && config.getBoolean(Config.HTTP_CLIENT_PATHS_ENABLED, Config.HTTP_CLIENT_PATHS_DEFAULT);
     }
 
     @Override public void configure(IgnoredTypesBuilder builder, ConfigProperties config) {
-        if (defaultEnabled(config)) builder.allowClass(CONVENTION);
+        if (defaultEnabled(config)) builder.allowClass(Instrumentation.SPRING_CONVENTION);
     }
 
     @Override public List<String> getAdditionalHelperClassNames() {
@@ -49,13 +50,13 @@ public final class SpringClientPathsModule extends InstrumentationModule impleme
     @Override public List<TypeInstrumentation> typeInstrumentations() {
         return Collections.singletonList(new TypeInstrumentation() {
             @Override public ElementMatcher<TypeDescription> typeMatcher() {
-                return named(CONVENTION);
+                return named(Instrumentation.SPRING_CONVENTION);
             }
 
             @Override public void transform(TypeTransformer transformer) {
-                transformer.applyAdviceToMethod(named("uri").and(takesArguments(1))
-                        .and(takesArgument(0, named(PACKAGE + "ClientRequestObservationContext")))
-                        .and(returns(named("io.micrometer.common.KeyValue"))), UriAdvice.class.getName());
+                transformer.applyAdviceToMethod(named(Http.URI_TAG).and(takesArguments(1))
+                        .and(takesArgument(0, named(Instrumentation.SPRING_CONTEXT)))
+                        .and(returns(named(Instrumentation.KEY_VALUE))), UriAdvice.class.getName());
             }
         });
     }

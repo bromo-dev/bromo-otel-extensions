@@ -11,6 +11,8 @@ import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
+import dev.bromo.otel.Constants.Instrumentation;
+import dev.bromo.otel.Constants.Ons;
 import com.aliyun.openservices.ons.api.Message;
 import com.aliyun.openservices.ons.api.SendCallback;
 import com.aliyun.openservices.ons.api.SendResult;
@@ -29,39 +31,40 @@ import net.bytebuddy.matcher.ElementMatcher;
 
 /** Alibaba Cloud ONS relocates the remoting client. The Apache RocketMQ module cannot see it. */
 public final class OnsInstrumentationModule extends InstrumentationModule {
-    private static final String API = "com.aliyun.openservices.ons.api.";
-    private static final String IMPL = API + "impl.rocketmq.";
-    private static final String SHADE = "com.aliyun.openservices.shade.com.alibaba.rocketmq.";
-    private static final String HELPER = "dev.bromo.otel.messaging.OnsTrace";
 
     public OnsInstrumentationModule() {
-        super("bromo-aliyun-ons");
+        super(Instrumentation.ONS_MODULE);
     }
 
     @Override
     public List<String> getAdditionalHelperClassNames() {
-        return Arrays.asList(HELPER + "$PropertiesGetter", HELPER);
+        return Arrays.asList(Instrumentation.PROPERTIES_GETTER, Instrumentation.ONS_HELPER);
     }
 
     @Override
     public List<TypeInstrumentation> typeInstrumentations() {
         return Arrays.asList(
-                bind(namedOneOf(IMPL + "ProducerImpl", IMPL + "OrderProducerImpl", IMPL + "TransactionProducerImpl"),
-                        namedOneOf("send", "sendOneway").and(takesArgument(0, named(API + "Message"))), Send.class),
-                bind(named(IMPL + "ProducerImpl"), named("sendAsync").and(takesArguments(2))
-                        .and(takesArgument(1, named(API + "SendCallback"))), Async.class),
-                bind(named(IMPL + "ONSUtil"), named("msgConvert").and(takesArgument(0, named(API + "Message"))),
+                bind(namedOneOf(Instrumentation.PRODUCER, Instrumentation.ORDERED_PRODUCER_TYPE,
+                                Instrumentation.TRANSACTION_PRODUCER_TYPE),
+                        namedOneOf(Instrumentation.SEND, Instrumentation.SEND_ONEWAY)
+                                .and(takesArgument(0, named(Instrumentation.MESSAGE))), Send.class),
+                bind(named(Instrumentation.PRODUCER), named(Instrumentation.SEND_ASYNC).and(takesArguments(2))
+                        .and(takesArgument(1, named(Instrumentation.CALLBACK))), Async.class),
+                bind(named(Instrumentation.UTIL), named(Instrumentation.MSG_CONVERT)
+                                .and(takesArgument(0, named(Instrumentation.MESSAGE))),
                         Inject.class),
-                bind(named(SHADE + "client.impl.MQClientAPIImpl"),
-                        named("sendMessage").and(takesArgument(0, String.class)), Broker.class),
-                bind(namedOneOf(IMPL + "ConsumerImpl$MessageListenerImpl",
-                                IMPL + "OrderConsumerImpl$MessageListenerOrderlyImpl",
-                                IMPL + "BatchConsumerImpl$BatchMessageListenerImpl"),
-                        named("consumeMessage").and(takesArgument(0, List.class)), Consume.class),
-                bind(named(IMPL + "PullConsumerImpl"), named("poll").and(takesArguments(long.class)), Poll.class),
-                bind(named(API + "spi.DefaultInvocationContext"), named("setConsumerGroup"), Group.class),
-                bind(nameStartsWith(API + "impl.ONSFactoryImpl$"),
-                        named("checkLocalTransactionState").and(takesArgument(0, named(SHADE + "common.message.MessageExt"))),
+                bind(named(Instrumentation.CLIENT),
+                        named(Instrumentation.SEND_MESSAGE).and(takesArgument(0, String.class)), Broker.class),
+                bind(namedOneOf(Instrumentation.LISTENER,
+                                Instrumentation.ORDER_LISTENER,
+                                Instrumentation.BATCH_LISTENER),
+                        named(Instrumentation.CONSUME_MESSAGE).and(takesArgument(0, List.class)), Consume.class),
+                bind(named(Instrumentation.PULL_CONSUMER),
+                        named(Instrumentation.POLL).and(takesArguments(long.class)), Poll.class),
+                bind(named(Instrumentation.INVOCATION_CONTEXT), named(Instrumentation.SET_CONSUMER_GROUP), Group.class),
+                bind(nameStartsWith(Instrumentation.FACTORY_PREFIX),
+                        named(Instrumentation.CHECK_LOCAL_TRANSACTION_STATE)
+                                .and(takesArgument(0, named(Instrumentation.MESSAGE_EXT))),
                         Check.class));
     }
 
@@ -77,7 +80,8 @@ public final class OnsInstrumentationModule extends InstrumentationModule {
 
     public static class Send {
         @Advice.OnMethodEnter(suppress = Throwable.class)
-        public static OnsTrace enter(@Advice.Argument(0) Message message, @Advice.Origin("#t") String type) {
+        public static OnsTrace enter(@Advice.Argument(0) Message message,
+                @Advice.Origin(Instrumentation.ORIGIN_TYPE) String type) {
             return OnsTrace.publish(message, type, null);
         }
 
@@ -93,7 +97,7 @@ public final class OnsInstrumentationModule extends InstrumentationModule {
         @Advice.OnMethodEnter(suppress = Throwable.class)
         public static OnsTrace enter(@Advice.Argument(0) Message message,
                 @Advice.Argument(value = 1, readOnly = false) SendCallback callback) {
-            OnsTrace trace = OnsTrace.publish(message, "async", callback);
+            OnsTrace trace = OnsTrace.publish(message, Ons.ASYNC, callback);
             if (trace != null && callback != null) callback = trace;
             return trace;
         }
@@ -124,8 +128,9 @@ public final class OnsInstrumentationModule extends InstrumentationModule {
 
     public static class Consume {
         @Advice.OnMethodEnter(suppress = Throwable.class)
-        public static OnsTrace enter(@Advice.Argument(0) List<MessageExt> messages, @Advice.Origin("#t") String type) {
-            return OnsTrace.process(messages, type.contains("BatchConsumerImpl"), false);
+        public static OnsTrace enter(@Advice.Argument(0) List<MessageExt> messages,
+                @Advice.Origin(Instrumentation.ORIGIN_TYPE) String type) {
+            return OnsTrace.process(messages, type.contains(Instrumentation.BATCH_CONSUMER), false);
         }
 
         @Advice.OnMethodExit(onThrowable = Throwable.class, suppress = Throwable.class)

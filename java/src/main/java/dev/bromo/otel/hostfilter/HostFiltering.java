@@ -5,6 +5,9 @@
 
 package dev.bromo.otel.hostfilter;
 
+import dev.bromo.otel.Constants.Config;
+import dev.bromo.otel.Constants.Http;
+import dev.bromo.otel.Constants.Telemetry;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.context.Context;
@@ -32,11 +35,8 @@ import java.util.logging.Logger;
  */
 final class HostFiltering {
 
-    static final String EXCLUDED_HOSTS = "bromo.otel.propagation.excluded-hosts";
-    static final String INTERNAL_HOSTS = "bromo.otel.propagation.internal-hosts";
-
-    private static final ContextKey<Boolean> SUPPRESSED = ContextKey.named("bromo-trace-headers-suppressed");
-    private static final AttributeKey<String> SERVER_ADDRESS = AttributeKey.stringKey("server.address");
+    private static final ContextKey<Boolean> SUPPRESSED = ContextKey.named(Http.SUPPRESSED_CONTEXT);
+    private static final AttributeKey<String> SERVER_ADDRESS = AttributeKey.stringKey(Telemetry.SERVER_ADDRESS);
     private static final Logger LOG = Logger.getLogger(HostFiltering.class.getName());
 
     private static volatile HostPolicy policy = HostPolicy.ALLOW_ALL;
@@ -46,7 +46,7 @@ final class HostFiltering {
 
     /** Reads the policy from the agent's configuration; says once which hosts get trace headers. */
     static HostPolicy configure(ConfigProperties config) {
-        HostPolicy configured = HostPolicy.of(list(config, INTERNAL_HOSTS), list(config, EXCLUDED_HOSTS));
+        HostPolicy configured = HostPolicy.of(list(config, Config.INTERNAL_HOSTS), list(config, Config.EXCLUDED_HOSTS));
         policy = configured;
         if (!announced) {
             announced = true;

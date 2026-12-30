@@ -5,6 +5,8 @@
 
 package dev.bromo.otel.prometheus;
 
+import dev.bromo.otel.Constants.Config;
+import dev.bromo.otel.Constants.Instrumentation;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizer;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider;
 import io.opentelemetry.sdk.common.CompletableResultCode;
@@ -30,7 +32,8 @@ public final class PrometheusCustomizer implements AutoConfigurationCustomizerPr
 
     @Override public void customize(AutoConfigurationCustomizer customizer) {
         customizer.addMetricExporterCustomizer((exporter, config) ->
-                config.getBoolean("bromo.prometheus.enabled", false) ? new SwitchingExporter(exporter) : exporter);
+                config.getBoolean(Config.PROMETHEUS_ENABLED, Config.PROMETHEUS_DEFAULT)
+                        ? new SwitchingExporter(exporter) : exporter);
     }
 
     static final class SwitchingExporter implements MetricExporter {
@@ -47,9 +50,9 @@ public final class PrometheusCustomizer implements AutoConfigurationCustomizerPr
             ClassLoader loader = application.get();
             if (loader != null && !metrics.isEmpty()) {
                 try {
-                    Class<?> bridge = Class.forName(PrometheusModule.BRIDGE, false, loader);
+                    Class<?> bridge = Class.forName(Instrumentation.SPRING_BRIDGE, false, loader);
                     PrometheusSnapshot snapshot = new PrometheusSnapshot();
-                    bridge.getMethod("collect", java.lang.invoke.MethodHandle.class).invoke(null, snapshot.sink());
+                    bridge.getMethod(Instrumentation.COLLECT, java.lang.invoke.MethodHandle.class).invoke(null, snapshot.sink());
                     if (!snapshot.isEmpty()) selected = snapshot.metrics(metrics.iterator().next().getResource());
                     warned = false;
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

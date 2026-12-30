@@ -5,6 +5,7 @@
 
 package dev.bromo.otel.hostfilter;
 
+import dev.bromo.otel.Constants.Http;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -87,8 +88,8 @@ final class HostPolicy {
 
     private static boolean matchesAny(List<String> patterns, String host) {
         for (String pattern : patterns) {
-            boolean matches = pattern.equals("*")
-                    || (pattern.startsWith("*.") ? host.endsWith(pattern.substring(1)) : host.equals(pattern));
+            boolean matches = pattern.equals(Http.ALL_HOSTS)
+                    || (pattern.startsWith(Http.SUBDOMAIN) ? host.endsWith(pattern.substring(1)) : host.equals(pattern));
             if (matches) {
                 return true;
             }
@@ -110,9 +111,9 @@ final class HostPolicy {
     /** Lower case, without scheme, path, port, IPv6 brackets or a trailing dot. */
     static String normalizeHost(String value) {
         String host = value.trim().toLowerCase(Locale.ROOT);
-        int scheme = host.indexOf("://");
+        int scheme = host.indexOf(Http.SCHEME_SEPARATOR);
         if (scheme >= 0) {
-            host = host.substring(scheme + 3);
+            host = host.substring(scheme + Http.SCHEME_SEPARATOR.length());
         }
         int path = indexOfAny(host, '/', '?', '#');
         if (path >= 0) {

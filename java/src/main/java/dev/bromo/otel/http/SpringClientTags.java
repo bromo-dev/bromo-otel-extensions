@@ -5,6 +5,8 @@
 
 package dev.bromo.otel.http;
 
+import dev.bromo.otel.Constants.Http;
+import dev.bromo.otel.Constants.Instrumentation;
 import java.lang.reflect.Method;
 import java.net.URI;
 
@@ -18,12 +20,12 @@ public final class SpringClientTags {
 
     static {
         try {
-            Class<?> tag = Class.forName("io.micrometer.common.KeyValue");
-            VALUE = tag.getMethod("getValue");
-            CREATE = tag.getMethod("of", String.class, String.class);
-            CARRIER = Class.forName("org.springframework.http.client.observation.ClientRequestObservationContext")
-                    .getMethod("getCarrier");
-            URI_GETTER = Class.forName("org.springframework.http.HttpRequest").getMethod("getURI");
+            Class<?> tag = Class.forName(Instrumentation.KEY_VALUE);
+            VALUE = tag.getMethod(Instrumentation.GET_VALUE);
+            CREATE = tag.getMethod(Instrumentation.OF, String.class, String.class);
+            CARRIER = Class.forName(Instrumentation.SPRING_CONTEXT)
+                    .getMethod(Instrumentation.GET_CARRIER);
+            URI_GETTER = Class.forName(Instrumentation.HTTP_REQUEST).getMethod(Instrumentation.GET_URI);
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -38,6 +40,6 @@ public final class SpringClientTags {
         URI uri = (URI) URI_GETTER.invoke(request);
         if (uri == null) return tag;
         String route = ROUTES.resolve(null, uri.toString());
-        return route == null ? tag : CREATE.invoke(null, "uri", route);
+        return route == null ? tag : CREATE.invoke(null, Http.URI_TAG, route);
     }
 }

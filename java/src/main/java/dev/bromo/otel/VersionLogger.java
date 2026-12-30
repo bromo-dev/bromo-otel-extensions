@@ -25,16 +25,15 @@ public final class VersionLogger implements AutoConfigurationCustomizerProvider 
 
     private static String extensionVersion() {
         // The agent's extension class loader does not expose the JAR manifest through Package.
-        String resource = "/META-INF/maven/dev.bromo/bromo-otel-java-extension/pom.properties";
-        try (InputStream input = VersionLogger.class.getResourceAsStream(resource)) {
+        try (InputStream input = VersionLogger.class.getResourceAsStream(Constants.Extension.POM_PROPERTIES)) {
             if (input != null) {
                 Properties properties = new Properties();
                 properties.load(input);
-                return properties.getProperty("version", "unknown");
+                return properties.getProperty(Constants.Extension.VERSION_KEY, Constants.Extension.UNKNOWN_VERSION);
             }
         } catch (IOException e) {
             LOG.log(Level.FINE, "Cannot read extension version", e);
         }
-        return "unknown";
+        return Constants.Extension.UNKNOWN_VERSION;
     }
 }

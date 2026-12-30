@@ -105,10 +105,15 @@ Cases: [`testdata/host-policy.json`](testdata/host-policy.json).
 
 ## 4. Apply deployment service-name prefixes
 
-The Java agent extension reads `OTEL_SERVICE_NAME_PREFIX` (system property `otel.service.name.prefix`)
-when building the telemetry resource. A configured prefix and a detected name are joined with a hyphen.
-Explicit `otel.service.name` and `service.name` in `otel.resource.attributes` take precedence. A missing
-prefix, a missing or unknown detected name, or a name already carrying the same prefix leaves the resource unchanged.
+The Java extension preserves explicit `OTEL_SERVICE_NAME` (system property `otel.service.name`) and
+`service.name` in `OTEL_RESOURCE_ATTRIBUTES` without adding a prefix. Otherwise, a nonblank
+`SERVICE_NAME` overrides the agent's detected name, even without a prefix. The corresponding JVM
+property `-Dservice.name` takes precedence over `SERVICE_NAME`.
+Blank or missing `SERVICE_NAME` falls back to detection.
+
+`OTEL_SERVICE_NAME_PREFIX` (system property `otel.service.name.prefix`) applies to both `SERVICE_NAME`
+and detected names. For example, `SERVICE_NAME=orders` and `OTEL_SERVICE_NAME_PREFIX=example`
+produce `example-orders`. Missing, unknown and already-prefixed names receive no additional prefix.
 
 Python automatic startup uses `OTEL_SERVICE_NAME_PREFIX`, with the base name chosen from
 `OTEL_SERVICE_NAME`, `SERVICE_NAME` or `service.name` in `OTEL_RESOURCE_ATTRIBUTES`, in that order.

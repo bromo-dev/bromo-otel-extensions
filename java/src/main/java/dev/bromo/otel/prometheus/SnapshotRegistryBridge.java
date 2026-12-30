@@ -5,6 +5,7 @@
 
 package dev.bromo.otel.prometheus;
 
+import dev.bromo.otel.Constants.Metrics;
 import io.prometheus.metrics.model.registry.PrometheusRegistry;
 import io.prometheus.metrics.model.snapshots.ClassicHistogramBuckets;
 import io.prometheus.metrics.model.snapshots.CounterSnapshot.CounterDataPointSnapshot;
@@ -57,49 +58,49 @@ public final class SnapshotRegistryBridge {
             values.add(labels.getValue(i));
         }
         if (point instanceof CounterDataPointSnapshot) {
-            emit("_total", "COUNTER", ((CounterDataPointSnapshot) point).getValue());
+            emit(Metrics.TOTAL_SUFFIX, Metrics.COUNTER, ((CounterDataPointSnapshot) point).getValue());
         } else if (point instanceof GaugeDataPointSnapshot) {
-            emit("", "GAUGE", ((GaugeDataPointSnapshot) point).getValue());
+            emit("", Metrics.GAUGE, ((GaugeDataPointSnapshot) point).getValue());
         } else if (point instanceof HistogramDataPointSnapshot) {
             histogram((HistogramDataPointSnapshot) point, ((HistogramSnapshot) metric).isGaugeHistogram());
         } else if (point instanceof SummaryDataPointSnapshot) {
             SummaryDataPointSnapshot summary = (SummaryDataPointSnapshot) point;
             for (Quantile q : summary.getQuantiles()) {
-                labeled("", "SUMMARY", "quantile", Double.toString(q.getQuantile()), q.getValue());
+                labeled("", Metrics.SUMMARY, Metrics.QUANTILE, Double.toString(q.getQuantile()), q.getValue());
             }
-            totals(summary, "SUMMARY", false);
+            totals(summary, Metrics.SUMMARY, false);
         } else if (point instanceof InfoDataPointSnapshot) {
-            emit("_info", "GAUGE", 1);
+            emit(Metrics.INFO_SUFFIX, Metrics.GAUGE, 1);
         } else if (point instanceof StateSetDataPointSnapshot) {
             StateSetDataPointSnapshot states = (StateSetDataPointSnapshot) point;
             for (int i = 0; i < states.size(); i++) {
-                labeled("", "GAUGE", name, states.getName(i), states.isTrue(i) ? 1 : 0);
+                labeled("", Metrics.GAUGE, name, states.getName(i), states.isTrue(i) ? 1 : 0);
             }
         } else if (point instanceof UnknownDataPointSnapshot) {
-            emit("", "GAUGE", ((UnknownDataPointSnapshot) point).getValue());
+            emit("", Metrics.GAUGE, ((UnknownDataPointSnapshot) point).getValue());
         }
     }
 
     private void histogram(HistogramDataPointSnapshot point, boolean gauge) throws Throwable {
-        String type = gauge ? "GAUGE" : "HISTOGRAM";
+        String type = gauge ? Metrics.GAUGE : Metrics.HISTOGRAM;
         ClassicHistogramBuckets buckets = point.getClassicBuckets();
         // The Java client stores per-bucket counts. Classic le series are cumulative.
         long cumulative = 0;
         for (int i = 0; i < buckets.size(); i++) {
             cumulative += buckets.getCount(i);
             double upper = buckets.getUpperBound(i);
-            String le = upper == Double.POSITIVE_INFINITY ? "+Inf" : Double.toString(upper);
-            labeled("_bucket", type, "le", le, cumulative);
+            String le = upper == Double.POSITIVE_INFINITY ? Metrics.INFINITY : Double.toString(upper);
+            labeled(Metrics.BUCKET_SUFFIX, type, Metrics.UPPER_BOUND, le, cumulative);
         }
         if (buckets.isEmpty() && point.hasCount()) {
-            labeled("_bucket", type, "le", "+Inf", point.getCount());
+            labeled(Metrics.BUCKET_SUFFIX, type, Metrics.UPPER_BOUND, Metrics.INFINITY, point.getCount());
         }
         totals(point, type, gauge);
     }
 
     private void totals(DistributionDataPointSnapshot point, String type, boolean gauge) throws Throwable {
-        if (point.hasCount()) emit(gauge ? "_gcount" : "_count", type, point.getCount());
-        if (point.hasSum()) emit(gauge ? "_gsum" : "_sum", type, point.getSum());
+        if (point.hasCount()) emit(gauge ? Metrics.GAUGE_COUNT_SUFFIX : Metrics.COUNT_SUFFIX, type, point.getCount());
+        if (point.hasSum()) emit(gauge ? Metrics.GAUGE_SUM_SUFFIX : Metrics.SUM_SUFFIX, type, point.getSum());
     }
 
     private void labeled(String suffix, String type, String key, String label, double value) throws Throwable {

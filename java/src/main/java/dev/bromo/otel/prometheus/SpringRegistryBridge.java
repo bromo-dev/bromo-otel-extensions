@@ -5,6 +5,7 @@
 
 package dev.bromo.otel.prometheus;
 
+import dev.bromo.otel.Constants.Instrumentation;
 import java.lang.invoke.MethodHandle;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -13,8 +14,6 @@ import java.util.List;
 
 /** Injected into the application loader. Avoid linking either optional client during bean creation. */
 public final class SpringRegistryBridge {
-    static final String LEGACY = "io.prometheus.client.CollectorRegistry";
-    static final String MODERN = "io.prometheus.metrics.model.registry.PrometheusRegistry";
     private static final List<SpringRegistryBridge> candidates = new ArrayList<>();
 
     private final WeakReference<Object> owner;
@@ -32,10 +31,11 @@ public final class SpringRegistryBridge {
     public static void register(Object owner, String name, Object bean) throws ReflectiveOperationException {
         for (Class<?> type = bean.getClass(); type != null; type = type.getSuperclass()) {
             String className = type.getName();
-            boolean meter = className.equals("io.micrometer.prometheus.PrometheusMeterRegistry")
-                    || className.equals("io.micrometer.prometheusmetrics.PrometheusMeterRegistry");
-            if (!meter && !className.equals(LEGACY) && !className.equals(MODERN)) continue;
-            Object registry = meter ? type.getMethod("getPrometheusRegistry").invoke(bean) : bean;
+            boolean meter = className.equals(Instrumentation.LEGACY_METER)
+                    || className.equals(Instrumentation.MODERN_METER);
+            if (!meter && !className.equals(Instrumentation.LEGACY_REGISTRY)
+                    && !className.equals(Instrumentation.MODERN_REGISTRY)) continue;
+            Object registry = meter ? type.getMethod(Instrumentation.GET_PROMETHEUS_REGISTRY).invoke(bean) : bean;
             synchronized (candidates) {
                 remove(owner, name);
                 if (registry != null) candidates.add(new SpringRegistryBridge(owner, name, registry, meter));
@@ -77,11 +77,11 @@ public final class SpringRegistryBridge {
         Object registry = select();
         if (registry == null) return;
         for (Class<?> type = registry.getClass(); type != null; type = type.getSuperclass()) {
-            if (type.getName().equals(LEGACY)) {
+            if (type.getName().equals(Instrumentation.LEGACY_REGISTRY)) {
                 RegistryBridge.collect(registry, sink);
                 return;
             }
-            if (type.getName().equals(MODERN)) {
+            if (type.getName().equals(Instrumentation.MODERN_REGISTRY)) {
                 SnapshotRegistryBridge.collect(registry, sink);
                 return;
             }

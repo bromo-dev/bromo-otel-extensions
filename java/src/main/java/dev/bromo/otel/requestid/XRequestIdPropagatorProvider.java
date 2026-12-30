@@ -5,6 +5,7 @@
 
 package dev.bromo.otel.requestid;
 
+import dev.bromo.otel.Constants.RequestId;
 import io.opentelemetry.context.propagation.TextMapPropagator;
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigurablePropagatorProvider;
@@ -20,9 +21,6 @@ import io.opentelemetry.sdk.autoconfigure.spi.ConfigurablePropagatorProvider;
  */
 public final class XRequestIdPropagatorProvider implements ConfigurablePropagatorProvider {
 
-    /** The name listed in {@code otel.propagators}. */
-    public static final String NAME = "xrequestid";
-
     @Override
     public TextMapPropagator getPropagator(ConfigProperties config) {
         return new XRequestIdPropagator();
@@ -30,6 +28,6 @@ public final class XRequestIdPropagatorProvider implements ConfigurablePropagato
 
     @Override
     public String getName() {
-        return NAME;
+        return RequestId.PROPAGATOR;
     }
 }

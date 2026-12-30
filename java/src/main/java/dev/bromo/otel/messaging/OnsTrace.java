@@ -5,6 +5,9 @@
 
 package dev.bromo.otel.messaging;
 
+import dev.bromo.otel.Constants.Instrumentation;
+import dev.bromo.otel.Constants.Ons;
+import dev.bromo.otel.Constants.Telemetry;
 import com.aliyun.openservices.ons.api.Message;
 import com.aliyun.openservices.ons.api.OnExceptionContext;
 import com.aliyun.openservices.ons.api.SendCallback;
@@ -28,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 
 /** Injected into the SDK loader. No reference to an ONS class escapes into the agent's class loader. */
 public final class OnsTrace implements SendCallback {
-    private static final ContextKey<OnsTrace> CURRENT = ContextKey.named("bromo-ons");
+    private static final ContextKey<OnsTrace> CURRENT = ContextKey.named(Ons.CONTEXT);
     private static final PropertiesGetter GETTER = new PropertiesGetter();
     private static final TextMapPropagator PROPAGATOR = GlobalOpenTelemetry.getPropagators().getTextMapPropagator();
 
@@ -40,11 +43,11 @@ public final class OnsTrace implements SendCallback {
     private boolean converted;
 
     private static SpanBuilder builder(String topic, String operation, SpanKind kind) {
-        return GlobalOpenTelemetry.getTracer("dev.bromo.aliyun-ons").spanBuilder(topic + " " + operation)
+        return GlobalOpenTelemetry.getTracer(Ons.TRACER).spanBuilder(topic + " " + operation)
                 .setSpanKind(kind)
-                .setAttribute("messaging.system", "rocketmq")
-                .setAttribute("messaging.destination.name", topic)
-                .setAttribute("messaging.operation", operation);
+                .setAttribute(Telemetry.MESSAGING_SYSTEM, Ons.SYSTEM)
+                .setAttribute(Telemetry.DESTINATION, topic)
+                .setAttribute(Telemetry.OPERATION, operation);
     }
 
     private OnsTrace(SpanBuilder builder, Context parent, boolean producer, SendCallback callback) {
@@ -57,14 +60,14 @@ public final class OnsTrace implements SendCallback {
 
     public static OnsTrace publish(Message message, String type, SendCallback callback) {
         if (message == null) return null;
-        String kind = type.endsWith("TransactionProducerImpl") ? "transaction"
-                : type.endsWith("OrderProducerImpl") ? "fifo"
-                : message.getStartDeliverTime() > 0 ? "delay" : "normal";
-        SpanBuilder builder = builder(message.getTopic(), "publish", SpanKind.PRODUCER)
-                .setAttribute("messaging.rocketmq.message.type", kind);
-        if (message.getTag() != null) builder.setAttribute("messaging.rocketmq.message.tag", message.getTag());
-        if (message.getBody() != null) builder.setAttribute("messaging.message.body.size", message.getBody().length);
-        if ("delay".equals(kind)) builder.setAttribute("messaging.rocketmq.message.delivery_timestamp",
+        String kind = type.endsWith(Instrumentation.TRANSACTION_PRODUCER) ? Ons.TRANSACTION
+                : type.endsWith(Instrumentation.ORDER_PRODUCER) ? Ons.FIFO
+                : message.getStartDeliverTime() > 0 ? Ons.DELAY : Ons.NORMAL;
+        SpanBuilder builder = builder(message.getTopic(), Ons.PUBLISH, SpanKind.PRODUCER)
+                .setAttribute(Telemetry.MESSAGE_TYPE, kind);
+        if (message.getTag() != null) builder.setAttribute(Telemetry.MESSAGE_TAG, message.getTag());
+        if (message.getBody() != null) builder.setAttribute(Telemetry.BODY_SIZE, message.getBody().length);
+        if (Ons.DELAY.equals(kind)) builder.setAttribute(Telemetry.DELIVERY_TIMESTAMP,
                 message.getStartDeliverTime());
         return new OnsTrace(builder, Context.current(), true, callback);
     }
@@ -90,39 +93,40 @@ public final class OnsTrace implements SendCallback {
     }
 
     private void address(String host, int port) {
-        if (!host.isEmpty() && port > 0 && port <= 65535) {
-            span.setAttribute("server.address", host);
-            span.setAttribute("server.port", (long) port);
+        if (!host.isEmpty() && port > 0 && port <= Telemetry.MAX_PORT) {
+            span.setAttribute(Telemetry.SERVER_ADDRESS, host);
+            span.setAttribute(Telemetry.SERVER_PORT, (long) port);
         }
     }
 
     public static void group(String group) {
         OnsTrace trace = Context.current().get(CURRENT);
         if (trace != null && !trace.producer && group != null) {
-            trace.span.setAttribute("messaging.rocketmq.client_group", group);
+            trace.span.setAttribute(Telemetry.CLIENT_GROUP, group);
         }
     }
 
     public static OnsTrace process(List<MessageExt> messages, boolean batch, boolean check) {
         if (messages == null || messages.isEmpty()) return null;
         MessageExt first = messages.get(0);
-        SpanBuilder builder = builder(first.getTopic(), check ? "check" : "process", SpanKind.CONSUMER);
+        SpanBuilder builder = builder(first.getTopic(), check ? Ons.CHECK : Ons.PROCESS, SpanKind.CONSUMER);
         Context parent = Context.root();
         if (batch && messages.size() > 1) {
-            builder.setAttribute("messaging.batch.message_count", messages.size());
+            builder.setAttribute(Telemetry.BATCH_COUNT, messages.size());
             for (MessageExt message : messages) {
                 link(builder, message.getProperties());
             }
         } else {
             parent = PROPAGATOR.extract(parent, first.getProperties(), GETTER);
-            if (first.getMsgId() != null) builder.setAttribute("messaging.message.id", first.getMsgId());
-            if (first.getTags() != null) builder.setAttribute("messaging.rocketmq.message.tag", first.getTags());
-            if (first.getBody() != null) builder.setAttribute("messaging.message.body.size", first.getBody().length);
-            builder.setAttribute("messaging.rocketmq.message.delivery_attempt", first.getReconsumeTimes() + 1L);
+            if (first.getMsgId() != null) builder.setAttribute(Telemetry.MESSAGE_ID, first.getMsgId());
+            if (first.getTags() != null) builder.setAttribute(Telemetry.MESSAGE_TAG, first.getTags());
+            if (first.getBody() != null) builder.setAttribute(Telemetry.BODY_SIZE, first.getBody().length);
+            builder.setAttribute(Telemetry.DELIVERY_ATTEMPT, first.getReconsumeTimes() + 1L);
         }
         if (first.getStoreHost() instanceof InetSocketAddress) {
             InetSocketAddress endpoint = (InetSocketAddress) first.getStoreHost();
-            builder.setAttribute("server.address", endpoint.getHostString()).setAttribute("server.port", endpoint.getPort());
+            builder.setAttribute(Telemetry.SERVER_ADDRESS, endpoint.getHostString())
+                    .setAttribute(Telemetry.SERVER_PORT, endpoint.getPort());
         }
         return new OnsTrace(builder, parent, false, null);
     }
@@ -130,11 +134,11 @@ public final class OnsTrace implements SendCallback {
     public void consumed(Object status, Throwable error) {
         scope.close();
         String result = String.valueOf(status);
-        if ("RECONSUME_LATER".equals(result) || "SUSPEND_CURRENT_QUEUE_A_MOMENT".equals(result)) {
+        if (Ons.RECONSUME_LATER.equals(result) || Ons.SUSPEND_QUEUE.equals(result)) {
             span.setStatus(StatusCode.ERROR, result);
         }
-        if ("COMMIT_MESSAGE".equals(result) || "ROLLBACK_MESSAGE".equals(result) || "UNKNOW".equals(result)) {
-            span.setAttribute("messaging.rocketmq.transaction.status", result);
+        if (Ons.COMMIT.equals(result) || Ons.ROLLBACK.equals(result) || Ons.UNKNOWN.equals(result)) {
+            span.setAttribute(Telemetry.TRANSACTION_STATUS, result);
         }
         finish(null, error);
     }
@@ -149,10 +153,10 @@ public final class OnsTrace implements SendCallback {
 
     private void finish(String id, Throwable error) {
         try {
-            if (id != null) span.setAttribute("messaging.message.id", id);
+            if (id != null) span.setAttribute(Telemetry.MESSAGE_ID, id);
             if (error != null) {
                 span.setStatus(StatusCode.ERROR);
-                span.setAttribute("error.type", error.getClass().getName());
+                span.setAttribute(Telemetry.ERROR_TYPE, error.getClass().getName());
             }
         } finally {
             span.end();
@@ -181,20 +185,20 @@ public final class OnsTrace implements SendCallback {
     // Poll only covers retrieval. The application may process the returned messages on any thread.
     public static void receive(long start, List<Message> messages, Throwable error) {
         if (error == null && (messages == null || messages.isEmpty())) return;
-        SpanBuilder builder = GlobalOpenTelemetry.getTracer("dev.bromo.aliyun-ons").spanBuilder("receive")
+        SpanBuilder builder = GlobalOpenTelemetry.getTracer(Ons.TRACER).spanBuilder(Ons.RECEIVE)
                 .setStartTimestamp(start, TimeUnit.MILLISECONDS).setSpanKind(SpanKind.CONSUMER)
-                .setAttribute("messaging.system", "rocketmq").setAttribute("messaging.operation", "receive");
+                .setAttribute(Telemetry.MESSAGING_SYSTEM, Ons.SYSTEM).setAttribute(Telemetry.OPERATION, Ons.RECEIVE);
         if (error == null) {
-            builder.setAttribute("messaging.batch.message_count", messages.size());
+            builder.setAttribute(Telemetry.BATCH_COUNT, messages.size());
             String topic = messages.get(0).getTopic();
             for (Message message : messages) {
                 if (topic != null && !topic.equals(message.getTopic())) topic = null;
                 link(builder, message.getUserProperties());
             }
-            if (topic != null) builder.setAttribute("messaging.destination.name", topic);
+            if (topic != null) builder.setAttribute(Telemetry.DESTINATION, topic);
         }
         Span span = builder.startSpan();
-        if (error != null) span.setStatus(StatusCode.ERROR).setAttribute("error.type", error.getClass().getName());
+        if (error != null) span.setStatus(StatusCode.ERROR).setAttribute(Telemetry.ERROR_TYPE, error.getClass().getName());
         span.end();
     }
 

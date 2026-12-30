@@ -5,6 +5,8 @@
 
 package dev.bromo.otel.http;
 
+import dev.bromo.otel.Constants.Config;
+import dev.bromo.otel.Constants.Telemetry;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.context.Context;
@@ -16,10 +18,10 @@ import io.opentelemetry.sdk.trace.SpanProcessor;
 
 /** Groups HTTP client spans by path unless the deployment explicitly opts out. */
 public final class HttpClientPaths implements AutoConfigurationCustomizerProvider, SpanProcessor {
-    private static final AttributeKey<String> METHOD = AttributeKey.stringKey("http.request.method");
-    private static final AttributeKey<String> URL = AttributeKey.stringKey("url.full");
-    private static final AttributeKey<String> TEMPLATE = AttributeKey.stringKey("url.template");
-    private static final AttributeKey<String> ENDPOINT = AttributeKey.stringKey("endpoint");
+    private static final AttributeKey<String> METHOD = AttributeKey.stringKey(Telemetry.HTTP_METHOD);
+    private static final AttributeKey<String> URL = AttributeKey.stringKey(Telemetry.URL_FULL);
+    private static final AttributeKey<String> TEMPLATE = AttributeKey.stringKey(Telemetry.URL_TEMPLATE);
+    private static final AttributeKey<String> ENDPOINT = AttributeKey.stringKey(Telemetry.ENDPOINT);
     private final ClientRoutes routes;
 
     public HttpClientPaths() {
@@ -32,7 +34,7 @@ public final class HttpClientPaths implements AutoConfigurationCustomizerProvide
 
     @Override public void customize(AutoConfigurationCustomizer customizer) {
         customizer.addTracerProviderCustomizer((builder, config) ->
-                config.getBoolean("bromo.otel.http.client.paths.enabled", true)
+                config.getBoolean(Config.HTTP_CLIENT_PATHS_ENABLED, Config.HTTP_CLIENT_PATHS_DEFAULT)
                         ? builder.addSpanProcessor(this) : builder);
     }
 

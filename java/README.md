@@ -149,10 +149,15 @@ ENV JAVA_TOOL_OPTIONS="-javaagent:/otel/opentelemetry-javaagent.jar" \
 A deployment then overrides any of them with a variable of the same name, and turns the agent off with
 `OTEL_JAVAAGENT_ENABLED=false`.
 
-Supply `OTEL_SERVICE_NAME_PREFIX` (system property `otel.service.name.prefix`) from the deployment, such as a
-shared Kubernetes ConfigMap. With prefix `example`, a detected name of `orders` becomes `example-orders`.
-Explicit names set through `OTEL_SERVICE_NAME` or `service.name` in `OTEL_RESOURCE_ATTRIBUTES` take precedence.
-An empty prefix leaves detected names unchanged.
+The Java extension preserves explicit `OTEL_SERVICE_NAME` (system property `otel.service.name`) and
+`service.name` in `OTEL_RESOURCE_ATTRIBUTES` without adding a prefix. Otherwise, a nonblank
+`SERVICE_NAME` overrides the agent's detected name, even without a prefix. The corresponding JVM
+property `-Dservice.name` takes precedence over `SERVICE_NAME`.
+Blank or missing `SERVICE_NAME` falls back to detection.
+
+`OTEL_SERVICE_NAME_PREFIX` (system property `otel.service.name.prefix`) applies to both `SERVICE_NAME`
+and detected names. For example, `SERVICE_NAME=orders` and `OTEL_SERVICE_NAME_PREFIX=example`
+produce `example-orders`. Missing, unknown and already-prefixed names receive no additional prefix.
 
 ## Build
 
